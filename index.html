@@ -260,11 +260,11 @@ function viewStaffApp(){
 }
 
 /* 관리자 */
-var ATABS=[['dash','현황','📊'],['month','월간','🗓'],['log','기록','📋'],['set','설정','⚙️']];
+var ATABS=[['dash','현황','📊'],['mine','출근','⏱'],['month','월간','🗓'],['log','기록','📋'],['set','설정','⚙️']];
 function viewAdminApp(){
-  if(['dash','month','log','set'].indexOf(S.tab)<0) S.tab='dash';
-  var body = S.tab==='dash'?aDash(): S.tab==='month'?aMonth(): S.tab==='log'?aLog(): aSet();
-  return body+navBar(ATABS)+(S.sheet?aSheet():'');
+  if(['dash','mine','month','log','set'].indexOf(S.tab)<0) S.tab='dash';
+  var body = S.tab==='dash'?aDash(): S.tab==='mine'?viewHome(): S.tab==='month'?aMonth(): S.tab==='log'?aLog(): aSet();
+  return body+navBar(ATABS)+(S.sheet?aSheet():'')+(S.shiftSheet?shiftSheetHtml():'');
 }
 function aDash(){
   var ss=monthSessions(), td=today();
