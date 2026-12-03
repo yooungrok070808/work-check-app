@@ -88,7 +88,19 @@ table.mt th.tot{background:var(--pri-l);color:var(--ink);z-index:3}
 .bg{position:absolute;inset:0;background:rgba(42,33,24,.45);z-index:40}
 .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:16px 16px calc(var(--sb) + 16px);z-index:41;box-shadow:0 -8px 30px rgba(0,0,0,.2)}
 .sheet h2{margin:0 0 4px;font-size:17px;font-weight:900}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.grab{width:42px;height:5px;border-radius:3px;background:var(--bd);margin:0 auto 12px}
+.tp{min-width:0;background:var(--pri-l);border:2px solid var(--pri);border-radius:18px;padding:10px 10px 10px;text-align:center}
+.tp .tl{font-size:12px;font-weight:800;color:#7A5A00;letter-spacing:.2px}
+.tp input[type=time]{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;margin:6px 0 8px;padding:6px 2px;border:0;border-radius:12px;background:#fff;color:var(--ink);font-size:21px;font-weight:900;text-align:center;-webkit-appearance:none;appearance:none;font-family:inherit}
+.tp input[type=time]::-webkit-date-and-time-value{text-align:center;margin:0 auto}
+.tp input[type=time]:focus{outline:3px solid rgba(255,200,0,.55);border:0}
+.tp .st{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tp .st button{border:0;border-radius:10px;padding:8px 0;background:rgba(255,255,255,.75);color:var(--ink);font-weight:800;font-size:13px;cursor:pointer}
+.tp .st button:active{background:var(--pri)}
+.sumpill{margin:12px auto 0;width:max-content;max-width:100%;background:var(--ink);color:var(--pri);border-radius:999px;padding:7px 18px;font-weight:900;font-size:15px}
+.sumpill:empty{display:none}
+.autonote{margin-top:10px;font-size:12px;color:var(--mu);text-align:center}
 .toast{position:absolute;left:50%;bottom:calc(var(--sb) + 84px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:13.5px;z-index:60;max-width:90%;text-align:center}
 </style>
 </head>
@@ -219,7 +231,7 @@ function viewHome(){
   var w=workState(), st=monthStats(S.user.name), cfg=S.cfg||{};
   var chip = w.working ? '<span class="chip">근무 중</span>' : (w.doneToday?'<span class="chip ok">오늘 퇴근 완료</span>':'<span class="chip gr">출근 전</span>');
   var sh0 = w.working ? shiftOf(S.last.memo) : null;
-  var sub = w.working ? '출근 '+hhmm(w.t)+(sh0?' · 근무 '+sh0.s+'~'+sh0.e:'') : (w.doneToday?'수고하셨습니다.':(cfg.hasLocation===false?'매장 위치가 아직 설정되지 않았습니다.':'매장 '+(cfg.radius||100)+'m 안에서 누를 수 있어요.'));
+  var sub = w.working ? '출근 '+hhmm(w.t)+(sh0?' · 근무 '+sh0.s+'~'+sh0.e+(S.user&&S.user.role!=='admin'?' · '+sh0.e+'에 자동 퇴근':''):'') : (w.doneToday?'수고하셨습니다.':(cfg.hasLocation===false?'매장 위치가 아직 설정되지 않았습니다.':'매장 '+(cfg.radius||100)+'m 안에서 누를 수 있어요.'));
   var label = S.busy ? '위치 확인 중…' : (w.working?'퇴근':(w.doneToday?'다시 출근':'출근'));
   return (DEMO?demoBar():'')+
    '<div class="hbar"><div class="b">'+esc(S.user.name)+'님</div><div class="mu sm">'+dlabel(today())+'</div></div>'+
@@ -248,9 +260,11 @@ function shiftSheetHtml(){
   var last=load('wc_shift'), st, en;
   if(last&&last.s&&last.e){ st=last.s; en=last.e; }
   else { var n=kstStr(new Date(nowMs())), mm=Number(n.slice(11,13))*60+Number(n.slice(14,16)); var r=Math.round(mm/30)*30; st=hm2(r); en=hm2(r+360); }
-  return '<div class="bg" data-act="shiftclose"></div><div class="sheet"><h2>오늘 근무 시간</h2><div class="mu sm">언제부터 언제까지 일하는지 입력해 주세요. 이 시간이 근무시간으로 기록됩니다.</div>'+
-    '<div class="g2"><div><label>시작</label><input type="time" id="sf-s" value="'+st+'"></div><div><label>종료</label><input type="time" id="sf-e" value="'+en+'"></div></div>'+
-    '<div id="sf-sum" class="b" style="margin-top:10px;text-align:center">'+shiftSum(st,en)+'</div>'+
+  function tile(id,label,v){ return '<div class="tp"><div class="tl">'+label+'</div><input type="time" id="'+id+'" value="'+v+'"><div class="st"><button type="button" data-act="shstep" data-t="'+id+'" data-d="-30">−30분</button><button type="button" data-act="shstep" data-t="'+id+'" data-d="30">+30분</button></div></div>'; }
+  return '<div class="bg" data-act="shiftclose"></div><div class="sheet"><div class="grab"></div><h2>오늘 근무 시간</h2><div class="mu sm" style="margin-bottom:12px">언제부터 언제까지 일하는지 정해 주세요. 이 시간이 근무시간으로 기록됩니다.</div>'+
+    '<div class="g2">'+tile('sf-s','시작',st)+tile('sf-e','종료',en)+'</div>'+
+    '<div id="sf-sum" class="sumpill">'+shiftSum(st,en)+'</div>'+
+    '<div class="autonote">종료 시각이 되면 위치와 상관없이 자동으로 퇴근 처리됩니다.</div>'+
     '<div class="g2" style="margin-top:14px"><button class="btn gh" data-act="shiftclose">취소</button><button class="btn" data-act="shiftgo">출근하기</button></div></div>';
 }
 var STABS=[['home','홈','🏠'],['records','기록','🗓'],['me','내 정보','👤']];
@@ -350,6 +364,7 @@ document.addEventListener('click', async function(ev){
     if(act==='punch'){ var wnt=el.getAttribute('data-want'); if(wnt==='출근'){ S.shiftSheet=true; S.msg=null; return render(); } return doPunch(wnt); }
     if(act==='shiftclose'){ S.shiftSheet=false; return render(); }
     if(act==='shiftgo') return doShiftGo();
+    if(act==='shstep'){ var inp=$(el.getAttribute('data-t')); if(!inp||!inp.value) return; var mm=Number(inp.value.slice(0,2))*60+Number(inp.value.slice(3,5))+Number(el.getAttribute('data-d')); inp.value=hm2(mm); var o=$('sf-sum'); if(o) o.textContent=shiftSum($('sf-s').value,$('sf-e').value); return; }
     if(act==='setloc') return doSetLoc();
     if(act==='sheet'){ S.sheet=true; return render(); }
     if(act==='sheetclose'){ S.sheet=false; return render(); }
