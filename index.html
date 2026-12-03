@@ -158,7 +158,9 @@ function buildSessions(records){
   }
   return out.sort(function(a,b){ return (b.inT||b.outT)<(a.inT||a.outT)?-1:1; });
 }
-function monthSessions(){ return buildSessions(S.records).filter(function(s){ return s.d.slice(0,7)===S.month; }); }
+function isAdminName(n){ return (S.staff||[]).some(function(x){ return x.role==='admin' && x.name===n; }); }
+// 관리자 계정의 출퇴근은 테스트 기록이라 근무시간·현황 집계에서 제외합니다(기록 탭에서는 보이고 삭제할 수 있음).
+function monthSessions(){ return buildSessions(S.records.filter(function(r){ return !isAdminName(r.name); })).filter(function(s){ return s.d.slice(0,7)===S.month; }); }
 function chipFor(s){
   if(s.state==='ongoing') return '<span class="chip">근무 중</span>';
   if(s.state==='missing') return '<span class="chip er">퇴근 누락</span>';
@@ -238,7 +240,8 @@ function viewHome(){
    '<div class="mid">'+chip+'<div class="bigtime" id="clock">'+hhmm(kstStr(new Date(nowMs())))+'</div><div class="mu sm">'+sub+'</div>'+
    '<button class="punch '+(w.working?'dk':'')+'" data-act="punch" data-want="'+(w.working?'퇴근':'출근')+'" '+(S.busy?'disabled':'')+'>'+label+'</button>'+
    '<div class="pm" id="pmsg">'+(S.msg?'<div class="msg '+S.msg.k+'">'+esc(S.msg.t)+'</div>':'')+'</div></div>'+
-   '<div class="stats"><div class="card"><div class="mu sm">이번 달 근무</div><div class="n">'+fh(st.hours)+'</div></div><div class="card"><div class="mu sm">근무일</div><div class="n">'+st.days+'일</div></div></div>';
+   (S.user.role==='admin' ? '<div class="stats" style="display:block"><div class="card"><div class="b">테스트 모드</div><div class="mu sm" style="margin-top:2px">관리자 계정의 출근·퇴근은 근무시간, 현황, 개인 시트에 반영되지 않습니다. 기록 탭에서 삭제할 수 있어요.</div></div></div>' :
+   '<div class="stats"><div class="card"><div class="mu sm">이번 달 근무</div><div class="n">'+fh(st.hours)+'</div></div><div class="card"><div class="mu sm">근무일</div><div class="n">'+st.days+'일</div></div></div>');
 }
 function viewRecords(){
   var name=S.user.name, ss=monthSessions().filter(function(s){return s.name===name;}), st=monthStats(name);
@@ -316,7 +319,7 @@ function aLog(){
   var recs=S.records.filter(function(r){return r.d.slice(0,7)===S.month && (!S.filterName||r.name===S.filterName);}).sort(function(a,b){return a.t<b.t?1:-1;}).slice(0,300);
   var opts='<option value="">전체 직원</option>'+S.staff.map(function(x){return '<option '+(S.filterName===x.name?'selected':'')+'>'+esc(x.name)+'</option>';}).join('');
   var rows=recs.map(function(r){ var cls=r.result==='정상'?'ok':(r.result==='수동'?'wn':'er');
-    return '<div class="li"><div><div class="b">'+esc(r.name)+' · '+esc(r.type)+'</div><div class="mu sm">'+r.t.slice(5,16)+(r.dist==null?'':' · '+r.dist+'m')+(r.acc==null?'':' · ±'+r.acc+'m')+(r.memo?' · '+esc(r.memo):'')+'</div></div><div style="display:flex;align-items:center;gap:6px"><span class="chip '+cls+'">'+esc(r.result)+'</span><button class="btn sm gh" data-act="del" data-row="'+(r.row||'')+'" data-t="'+esc(r.t)+'" data-name="'+esc(r.name)+'" data-type="'+esc(r.type)+'">삭제</button></div></div>'; }).join('');
+    return '<div class="li"><div><div class="b">'+esc(r.name)+' · '+esc(r.type)+'</div><div class="mu sm">'+r.t.slice(5,16)+(r.dist==null?'':' · '+r.dist+'m')+(r.acc==null?'':' · ±'+r.acc+'m')+(r.memo?' · '+esc(r.memo):'')+'</div></div><div style="display:flex;align-items:center;gap:6px">'+(isAdminName(r.name)&&(r.result==='정상'||r.result==='수동')?'<span class="chip gr">테스트·미반영</span>':'<span class="chip '+cls+'">'+esc(r.result)+'</span>')+'<button class="btn sm gh" data-act="del" data-row="'+(r.row||'')+'" data-t="'+esc(r.t)+'" data-name="'+esc(r.name)+'" data-type="'+esc(r.type)+'">삭제</button></div></div>'; }).join('');
   return (DEMO?demoBar():'')+'<div class="head"><h1>기록</h1>'+monthNav()+'</div>'+
     '<div class="bar2"><select data-act="filter">'+opts+'</select><button class="btn sm" data-act="sheet">＋ 추가</button></div>'+
     '<div class="fill pad">'+(rows||'<div class="mu" style="padding:20px 0;text-align:center">기록이 없습니다.</div>')+'</div>';
@@ -471,7 +474,7 @@ function demoServer(b){
     if(b.want&&b.want!==type) return {ok:false,error:'상태가 바뀌었습니다. 새로고침해 주세요.'};
     if(dist>d.cfg.radius && u.role!=='admin'){ d.log.push({t:now,d:now.slice(0,10),name:u.name,type:type,dist:Math.round(dist),acc:Math.round(b.acc),result:'거부(범위 밖)',memo:''}); save('wc_demo',d); return {ok:false,error:'매장에서 약 '+Math.round(dist)+'m 떨어져 있어 기록하지 않았습니다. (허용 '+d.cfg.radius+'m)'}; }
     d.log.push({t:now,d:now.slice(0,10),name:u.name,type:type,dist:Math.round(dist),acc:Math.round(b.acc),result:'정상',memo:(type==='출근'&&b.shift)?'근무 '+b.shift.s+'~'+b.shift.e:''}); save('wc_demo',d);
-    return {ok:true,type:type,t:now,dist:Math.round(dist)};
+    return {ok:true,type:type,t:now,dist:Math.round(dist),note:u.role==='admin'?'테스트 기록이라 근무시간·현황·개인 시트에는 반영되지 않습니다':''};
   }
   if(u.role!=='admin') return {ok:false,error:'관리자만 할 수 있습니다.'};
   if(b.action==='setStoreLocation'){ d.cfg.lat=b.lat; d.cfg.lng=b.lng; save('wc_demo',d); return {ok:true,config:Object.assign({},d.cfg,{hasLocation:true})}; }
