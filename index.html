@@ -184,8 +184,18 @@ function chipFor(s){
 async function api(action, payload){
   var body = Object.assign({ action:action, name:S.auth&&S.auth.name, pin:S.auth&&S.auth.pin }, payload||{});
   if(DEMO) return demoServer(body);
-  var res = await fetch(APP.API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body), redirect:'follow' });
-  return await res.json();
+  // 서버가 잠깐 바빠서 "잠금 시간초과"가 오면(서버가 아직 아무것도 처리하지 않은 상태) 잠시 뒤 자동으로 다시 보냅니다.
+  var j=null;
+  for(var i=0;i<4;i++){
+    var res = await fetch(APP.API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body), redirect:'follow' });
+    j = await res.json();
+    if(j && j.ok===false && /잠금|Lock timeout/i.test(String(j.error||''))){
+      if(i<3){ await new Promise(function(r){ setTimeout(r, 2500+i*1500); }); continue; }
+      j.error='서버가 잠시 바쁩니다. 1분쯤 뒤에 다시 눌러 주세요.';
+    }
+    break;
+  }
+  return j;
 }
 async function loadState(){
   var r = await api('state',{ month:S.month });
