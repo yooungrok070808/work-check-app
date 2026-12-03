@@ -364,7 +364,7 @@ async function doPunch(want){
   try{
     var p=await getPosition();
     var r=await api('punch',{lat:p.lat,lng:p.lng,acc:p.acc,want:want});
-    if(r.ok) S.msg={k:'ok',t:r.type+' 완료 · '+hhmm(r.t)+' (매장에서 약 '+r.dist+'m)'}; else S.msg={k:'er',t:r.error};
+    if(r.ok) S.msg={k:'ok',t:r.type+' 완료 · '+hhmm(r.t)+' (매장에서 약 '+r.dist+'m)'+(r.warn?' · '+r.warn:'')}; else S.msg={k:'er',t:r.error};
     await loadState();
   }catch(e){ S.msg={k:'er',t:e.message||'기록하지 못했습니다. 잠시 후 다시 시도해 주세요.'}; }
   S.busy=false; render();
