@@ -300,9 +300,9 @@ function aMonth(){
 }
 function aLog(){
   var recs=S.records.filter(function(r){return r.d.slice(0,7)===S.month && (!S.filterName||r.name===S.filterName);}).sort(function(a,b){return a.t<b.t?1:-1;}).slice(0,300);
-  var opts='<option value="">전체 직원</option>'+S.staff.filter(function(x){return x.role!=='admin';}).map(function(x){return '<option '+(S.filterName===x.name?'selected':'')+'>'+esc(x.name)+'</option>';}).join('');
+  var opts='<option value="">전체 직원</option>'+S.staff.map(function(x){return '<option '+(S.filterName===x.name?'selected':'')+'>'+esc(x.name)+'</option>';}).join('');
   var rows=recs.map(function(r){ var cls=r.result==='정상'?'ok':(r.result==='수동'?'wn':'er');
-    return '<div class="li"><div><div class="b">'+esc(r.name)+' · '+esc(r.type)+'</div><div class="mu sm">'+r.t.slice(5,16)+(r.dist==null?'':' · '+r.dist+'m')+(r.acc==null?'':' · ±'+r.acc+'m')+(r.memo?' · '+esc(r.memo):'')+'</div></div><span class="chip '+cls+'">'+esc(r.result)+'</span></div>'; }).join('');
+    return '<div class="li"><div><div class="b">'+esc(r.name)+' · '+esc(r.type)+'</div><div class="mu sm">'+r.t.slice(5,16)+(r.dist==null?'':' · '+r.dist+'m')+(r.acc==null?'':' · ±'+r.acc+'m')+(r.memo?' · '+esc(r.memo):'')+'</div></div><div style="display:flex;align-items:center;gap:6px"><span class="chip '+cls+'">'+esc(r.result)+'</span><button class="btn sm gh" data-act="del" data-row="'+(r.row||'')+'" data-t="'+esc(r.t)+'" data-name="'+esc(r.name)+'" data-type="'+esc(r.type)+'">삭제</button></div></div>'; }).join('');
   return (DEMO?demoBar():'')+'<div class="head"><h1>기록</h1>'+monthNav()+'</div>'+
     '<div class="bar2"><select data-act="filter">'+opts+'</select><button class="btn sm" data-act="sheet">＋ 추가</button></div>'+
     '<div class="fill pad">'+(rows||'<div class="mu" style="padding:20px 0;text-align:center">기록이 없습니다.</div>')+'</div>';
@@ -354,6 +354,7 @@ document.addEventListener('click', async function(ev){
     if(act==='sheet'){ S.sheet=true; return render(); }
     if(act==='sheetclose'){ S.sheet=false; return render(); }
     if(act==='adminadd') return doAdminAdd();
+    if(act==='del') return doDelete(el);
   }catch(e){ toast(e.message||'오류가 발생했습니다.'); }
 });
 document.addEventListener('input', function(ev){ var id=ev.target&&ev.target.id; if(id==='sf-s'||id==='sf-e'){ var o=$('sf-sum'); if(o) o.textContent=shiftSum($('sf-s').value,$('sf-e').value); } });
@@ -385,9 +386,9 @@ function doShiftGo(){
 async function doPunch(want,shift){
   if(S.busy) return; S.busy=true; S.msg=null; render();
   try{
-    var p=await getPosition();
+    var p; try{ p=await getPosition(); }catch(e){ if(S.user.role==='admin') p={}; else throw e; }
     var r=await api('punch',{lat:p.lat,lng:p.lng,acc:p.acc,want:want,shift:shift||null});
-    if(r.ok) S.msg={k:'ok',t:r.type+' 완료 · '+hhmm(r.t)+' (매장에서 약 '+r.dist+'m)'+(r.warn?' · '+r.warn:'')}; else S.msg={k:'er',t:r.error};
+    if(r.ok) S.msg={k:'ok',t:r.type+' 완료 · '+hhmm(r.t)+((r.dist!=null&&isFinite(r.dist))?' (매장에서 약 '+r.dist+'m)':'')+(r.note?' · '+r.note:'')+(r.warn?' · '+r.warn:'')}; else S.msg={k:'er',t:r.error};
     await loadState();
   }catch(e){ S.msg={k:'er',t:e.message||'기록하지 못했습니다. 잠시 후 다시 시도해 주세요.'}; }
   S.busy=false; render();
@@ -402,6 +403,13 @@ async function doSetLoc(){
     if(r.ok){ S.cfg=r.config; S.msg={k:'ok',t:'매장 위치를 설정했습니다.'}; } else S.msg={k:'er',t:r.error};
   }catch(e){ S.msg={k:'er',t:e.message}; }
   S.busy=false; render();
+}
+async function doDelete(el){
+  var nm=el.getAttribute('data-name'), tp=el.getAttribute('data-type'), t=el.getAttribute('data-t');
+  if(!window.confirm(nm+' '+tp+' ('+t.slice(5,16)+') 기록을 삭제할까요?\n삭제하면 되돌릴 수 없습니다.')) return;
+  var r=await api('adminDelete',{row:Number(el.getAttribute('data-row')),t:t,target:nm,type:tp});
+  if(!r.ok) return toast(r.error);
+  toast('삭제했습니다.'+(r.warn?' '+r.warn:'')); await loadState(); render();
 }
 async function doAdminAdd(){
   var n=$('fa-n').value,t=$('fa-t').value,d=$('fa-d').value,h=$('fa-h').value;
@@ -446,12 +454,13 @@ function demoServer(b){
     var dist=hav(b.lat,b.lng,d.cfg.lat,d.cfg.lng), m2=mine(), last=m2.length?m2[m2.length-1]:null;
     var type=(last&&last.type==='출근'&&Date.now()-kstDate(last.t).getTime()<16*3600000)?'퇴근':'출근';
     if(b.want&&b.want!==type) return {ok:false,error:'상태가 바뀌었습니다. 새로고침해 주세요.'};
-    if(dist>d.cfg.radius){ d.log.push({t:now,d:now.slice(0,10),name:u.name,type:type,dist:Math.round(dist),acc:Math.round(b.acc),result:'거부(범위 밖)',memo:''}); save('wc_demo',d); return {ok:false,error:'매장에서 약 '+Math.round(dist)+'m 떨어져 있어 기록하지 않았습니다. (허용 '+d.cfg.radius+'m)'}; }
+    if(dist>d.cfg.radius && u.role!=='admin'){ d.log.push({t:now,d:now.slice(0,10),name:u.name,type:type,dist:Math.round(dist),acc:Math.round(b.acc),result:'거부(범위 밖)',memo:''}); save('wc_demo',d); return {ok:false,error:'매장에서 약 '+Math.round(dist)+'m 떨어져 있어 기록하지 않았습니다. (허용 '+d.cfg.radius+'m)'}; }
     d.log.push({t:now,d:now.slice(0,10),name:u.name,type:type,dist:Math.round(dist),acc:Math.round(b.acc),result:'정상',memo:(type==='출근'&&b.shift)?'근무 '+b.shift.s+'~'+b.shift.e:''}); save('wc_demo',d);
     return {ok:true,type:type,t:now,dist:Math.round(dist)};
   }
   if(u.role!=='admin') return {ok:false,error:'관리자만 할 수 있습니다.'};
   if(b.action==='setStoreLocation'){ d.cfg.lat=b.lat; d.cfg.lng=b.lng; save('wc_demo',d); return {ok:true,config:Object.assign({},d.cfg,{hasLocation:true})}; }
+  if(b.action==='adminDelete'){ var before=d.log.length; d.log=d.log.filter(function(r){return !(r.t===b.t&&r.name===b.target&&r.type===b.type);}); save('wc_demo',d); return before>d.log.length?{ok:true}:{ok:false,error:'기록을 찾을 수 없습니다.'}; }
   if(b.action==='adminAdd'){ var t=b.datetime+':00'; d.log.push({t:t,d:t.slice(0,10),name:b.target,type:b.type,dist:null,acc:null,result:'수동',memo:'관리자 추가'}); save('wc_demo',d); return {ok:true}; }
   return {ok:false,error:'알 수 없는 요청입니다.'};
 }
