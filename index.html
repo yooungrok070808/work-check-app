@@ -102,6 +102,18 @@ table.mt th.tot{background:var(--pri-l);color:var(--ink);z-index:3}
 .sumpill:empty{display:none}
 .autonote{margin-top:10px;font-size:12px;color:var(--mu);text-align:center}
 .toast{position:absolute;left:50%;bottom:calc(var(--sb) + 84px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:13.5px;z-index:60;max-width:90%;text-align:center}
+
+.seg{display:flex;gap:4px}.seg .btn.sm{padding:8px 10px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:0 16px 6px}
+.cal .dw{text-align:center;font-size:11.5px;color:var(--mu);font-weight:800;padding:2px 0 4px}.cal .dw.su{color:var(--er)}
+.dc{border:1px solid var(--bd);background:#fff;border-radius:11px;min-height:54px;padding:5px 1px 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;cursor:pointer;color:var(--ink)}
+.dc .dn{font-weight:800;font-size:13px}.dc .dv{font-size:10.5px;font-weight:800;color:#7A5A00;min-height:13px;white-space:nowrap}
+.dc .dots{min-height:7px;display:flex;gap:3px}
+.dc.has{background:var(--pri-l);border-color:#F0D468}.dc.fu{opacity:.55}
+.dc.td .dn{background:var(--ink);color:var(--pri);border-radius:999px;min-width:22px;padding:0 5px;text-align:center}
+.dc.sel{outline:2.5px solid var(--ink);outline-offset:-1px}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--er)}.dot.o{background:#E8A100}
+.calleg{padding:0 18px 8px}
 </style>
 </head>
 <body>
@@ -210,8 +222,9 @@ function viewLogin(){
     '<div class="lbody"><div class="card">'+
     '<label for="ln" style="margin-top:0">이름</label><input id="ln" autocomplete="username" value="'+esc(saved)+'" placeholder="예: 홍길동">'+
     '<label for="lp">PIN (4자리 숫자)</label><input id="lp" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••">'+
+    '<label class="consent" style="margin-top:6px"><input type="checkbox" id="lr" '+(load('wc_remember')===false?'':'checked')+'><span>이 폰에서 <b>자동 로그인</b> (이름·PIN을 기억합니다)</span></label>'+
     '<label class="consent"><input type="checkbox" id="lc" '+(consent?'checked':'')+'><span>출근·퇴근을 누르는 <b>순간에만</b> 위치를 확인합니다. 좌표는 저장하지 않고 거리와 시각만 기록됩니다. 동의합니다.</span></label>'+
-    '<button class="btn full" data-act="login">로그인</button><div id="lmsg" style="margin-top:10px"></div></div>'+
+    '<button class="btn full" data-act="login">로그인</button><div id="lmsg" style="margin-top:10px">'+(S.initErr?'<div class="msg er">'+esc(S.initErr)+'</div>':'')+'</div></div>'+
     '<p class="mu sm lfoot">PIN은 관리자에게 받으세요.</p></div></div>';
 }
 
@@ -244,10 +257,17 @@ function viewHome(){
    '<div class="stats"><div class="card"><div class="mu sm">이번 달 근무</div><div class="n">'+fh(st.hours)+'</div></div><div class="card"><div class="mu sm">근무일</div><div class="n">'+st.days+'일</div></div></div>');
 }
 function viewRecords(){
-  var name=S.user.name, ss=monthSessions().filter(function(s){return s.name===name;}), st=monthStats(name);
+  var name=S.user.name, all=monthSessions().filter(function(s){return s.name===name;}), st=monthStats(name), body;
+  if(S.logView==='list'){
+    body='<div class="pad">'+(all.length?all.map(sessRow).join(''):'<div class="mu" style="padding:20px 0;text-align:center">이 달 기록이 없습니다.</div>')+'</div>';
+  } else {
+    var sel=selDay(), ds=sel?all.filter(function(s){return s.d===sel;}):[];
+    body=calHtml()+'<div class="pad">'+(sel?(ds.length?ds.map(sessRow).join(''):'<div class="mu sm" style="padding:10px 0;text-align:center">'+dlabel(sel)+' · 기록이 없습니다.</div>'):'<div class="mu sm" style="padding:10px 0;text-align:center">날짜를 눌러 그날 기록을 확인하세요.</div>')+'</div>';
+  }
   return (DEMO?demoBar():'')+'<div class="head"><h1>내 기록</h1>'+monthNav()+'</div>'+
     '<div class="pad"><div class="card" style="display:flex;justify-content:space-between;align-items:center"><span class="mu sm">총 근무</span><span class="b" style="font-size:18px">'+fh(st.hours)+' <span class="mu sm" style="font-weight:600">· '+st.days+'일</span></span></div></div>'+
-    '<div class="fill pad">'+(ss.length?ss.map(sessRow).join(''):'<div class="mu" style="padding:20px 0;text-align:center">이 달 기록이 없습니다.</div>')+'</div>';
+    '<div class="bar2" style="justify-content:flex-end;padding-bottom:6px">'+logViewBtns()+'</div>'+
+    '<div class="fill">'+body+'</div>';
 }
 function viewMe(){
   var c=S.cfg||{};
@@ -306,6 +326,45 @@ function aDash(){
     (denied.length?denied.map(function(r){return '<div class="li"><div><span class="b">'+esc(r.name)+'</span> <span class="mu sm">'+esc(r.type)+' · '+r.t.slice(5,16)+'</span></div><span class="chip er">'+esc(r.result.replace('거부(','').replace(')',''))+(r.dist!=null?' '+r.dist+'m':'')+'</span></div>';}).join(''):'<div class="mu sm" style="padding:6px 0">없음</div>')+
    '</div>';
 }
+
+/* ---------- 달력 ---------- */
+function selDay(){ return (S.calDay && S.calDay.slice(0,7)===S.month) ? S.calDay : (S.month===curMonth() ? today() : null); }
+function calData(){
+  var name = S.user.role==='admin' ? S.filterName : S.user.name, map={};
+  function cell(d){ return map[d]=map[d]||{n:{},h:0,bad:false,den:false,on:false}; }
+  monthSessions().forEach(function(x){
+    if(name && x.name!==name) return;
+    var c=cell(x.d); c.n[x.name]=1;
+    if(x.state==='ok') c.h+=x.hours; else if(x.state==='missing'||x.state==='orphan') c.bad=true; else if(x.state==='ongoing') c.on=true;
+  });
+  if(S.user.role==='admin') S.records.forEach(function(r){
+    if(r.d.slice(0,7)!==S.month || (name&&r.name!==name)) return;
+    if(String(r.result).indexOf('거부')===0) cell(r.d).den=true;
+  });
+  return {map:map, one:!!name};
+}
+function calHtml(){
+  var cd=calData(), sel=selDay(), td=today(), y=+S.month.slice(0,4), m=+S.month.slice(5,7);
+  var first=new Date(Date.UTC(y,m-1,1)).getUTCDay(), n=daysIn(S.month), isA=S.user.role==='admin';
+  var h='<div class="cal">'+['일','월','화','수','목','금','토'].map(function(x,i){ return '<div class="dw'+(i===0?' su':'')+'">'+x+'</div>'; }).join('');
+  for(var i=0;i<first;i++) h+='<div></div>';
+  for(var d=1;d<=n;d++){
+    var ds=S.month+'-'+('0'+d).slice(-2), c=cd.map[ds], cnt=c?Object.keys(c.n).length:0;
+    var cls='dc'+(cnt?' has':'')+(ds===sel?' sel':'')+(ds===td?' td':'')+(ds>td?' fu':'');
+    var v=''; if(c){ v = cd.one ? (c.h?(Math.round(c.h*10)/10)+'h':(c.on?'근무중':'')) : (cnt?cnt+'명':''); }
+    var dots=c?((c.bad?'<i class="dot"></i>':'')+(c.den?'<i class="dot o"></i>':'')):'';
+    h+='<button class="'+cls+'" data-act="calday" data-d="'+ds+'"><span class="dn">'+d+'</span><span class="dv">'+v+'</span><span class="dots">'+dots+'</span></button>';
+  }
+  return h+'</div><div class="mu sm calleg">'+(isA?'<i class="dot"></i> 퇴근 누락 &nbsp;<i class="dot o"></i> 위치 거부 &nbsp;· ':'')+(cd.one?'숫자는 그날 근무시간':'숫자는 그날 근무한 인원')+'</div>';
+}
+function logViewBtns(){
+  var l=S.logView==='list';
+  return '<div class="seg"><button class="btn sm '+(l?'gh':'')+'" data-act="logview" data-v="cal">달력</button><button class="btn sm '+(l?'':'gh')+'" data-act="logview" data-v="list">목록</button></div>';
+}
+function logRow(r){
+  var cls=r.result==='정상'?'ok':(r.result==='수동'?'wn':'er');
+  return '<div class="li"><div><div class="b">'+esc(r.name)+' · '+esc(r.type)+'</div><div class="mu sm">'+r.t.slice(5,16)+(r.dist==null?'':' · '+r.dist+'m')+(r.acc==null?'':' · ±'+r.acc+'m')+(r.memo?' · '+esc(r.memo):'')+'</div></div><div style="display:flex;align-items:center;gap:6px">'+(isAdminName(r.name)&&(r.result==='정상'||r.result==='수동')?'<span class="chip gr">테스트·미반영</span>':'<span class="chip '+cls+'">'+esc(r.result)+'</span>')+'<button class="btn sm gh" data-act="del" data-row="'+(r.row||'')+'" data-t="'+esc(r.t)+'" data-name="'+esc(r.name)+'" data-type="'+esc(r.type)+'">삭제</button></div></div>';
+}
 function aMonth(){
   var n=daysIn(S.month), ss=monthSessions(), cell={}, tot={};
   ss.forEach(function(s){ var k=s.name+'|'+Number(s.d.slice(8,10)); var c=cell[k]=cell[k]||{h:0,bad:false}; if(s.state==='ok'){c.h+=s.hours;tot[s.name]=(tot[s.name]||0)+s.hours;} else if(s.state==='missing'||s.state==='orphan') c.bad=true; });
@@ -316,13 +375,18 @@ function aMonth(){
     '<div class="fill"><table class="mt">'+head+rows+'</table></div>';
 }
 function aLog(){
-  var recs=S.records.filter(function(r){return r.d.slice(0,7)===S.month && (!S.filterName||r.name===S.filterName);}).sort(function(a,b){return a.t<b.t?1:-1;}).slice(0,300);
   var opts='<option value="">전체 직원</option>'+S.staff.map(function(x){return '<option '+(S.filterName===x.name?'selected':'')+'>'+esc(x.name)+'</option>';}).join('');
-  var rows=recs.map(function(r){ var cls=r.result==='정상'?'ok':(r.result==='수동'?'wn':'er');
-    return '<div class="li"><div><div class="b">'+esc(r.name)+' · '+esc(r.type)+'</div><div class="mu sm">'+r.t.slice(5,16)+(r.dist==null?'':' · '+r.dist+'m')+(r.acc==null?'':' · ±'+r.acc+'m')+(r.memo?' · '+esc(r.memo):'')+'</div></div><div style="display:flex;align-items:center;gap:6px">'+(isAdminName(r.name)&&(r.result==='정상'||r.result==='수동')?'<span class="chip gr">테스트·미반영</span>':'<span class="chip '+cls+'">'+esc(r.result)+'</span>')+'<button class="btn sm gh" data-act="del" data-row="'+(r.row||'')+'" data-t="'+esc(r.t)+'" data-name="'+esc(r.name)+'" data-type="'+esc(r.type)+'">삭제</button></div></div>'; }).join('');
+  var body;
+  if(S.logView==='list'){
+    var recs=S.records.filter(function(r){return r.d.slice(0,7)===S.month && (!S.filterName||r.name===S.filterName);}).sort(function(a,b){return a.t<b.t?1:-1;}).slice(0,300);
+    body='<div class="pad">'+(recs.map(logRow).join('')||'<div class="mu" style="padding:20px 0;text-align:center">기록이 없습니다.</div>')+'</div>';
+  } else {
+    var sel=selDay(), dr=sel?S.records.filter(function(r){return r.d===sel && (!S.filterName||r.name===S.filterName);}).sort(function(a,b){return a.t<b.t?-1:1;}):[];
+    body=calHtml()+'<div class="pad">'+(sel?'<div class="sec" style="margin-top:2px">'+dlabel(sel)+' · '+dr.length+'건</div>'+(dr.map(logRow).join('')||'<div class="mu sm" style="padding:6px 0">이 날은 기록이 없습니다.</div>'):'<div class="mu sm" style="padding:10px 0;text-align:center">날짜를 눌러 그날 기록을 확인하세요.</div>')+'</div>';
+  }
   return (DEMO?demoBar():'')+'<div class="head"><h1>기록</h1>'+monthNav()+'</div>'+
-    '<div class="bar2"><select data-act="filter">'+opts+'</select><button class="btn sm" data-act="sheet">＋ 추가</button></div>'+
-    '<div class="fill pad">'+(rows||'<div class="mu" style="padding:20px 0;text-align:center">기록이 없습니다.</div>')+'</div>';
+    '<div class="bar2"><select data-act="filter">'+opts+'</select>'+logViewBtns()+'<button class="btn sm" data-act="sheet">＋ 추가</button></div>'+
+    '<div class="fill">'+body+'</div>';
 }
 function aSheet(){
   var nowT=kstStr(new Date(nowMs()));
@@ -340,8 +404,13 @@ function aSet(){
    '<div class="mu sm" style="margin-top:8px">허용 반경 <b>'+(c.radius||100)+'m</b> · 최대 위치 오차 '+(c.maxAcc||100)+'m</div>'+
    '<button class="btn full" style="margin-top:12px" data-act="setloc" '+(S.busy?'disabled':'')+'>'+(S.busy?'위치 확인 중…':'지금 이 위치를 매장 위치로 설정')+'</button>'+
    '<div class="mu sm" style="margin-top:8px"><b>매장 안(가게 중앙 근처)에서 눌러 주세요.</b></div><div id="pmsg" style="margin-top:8px">'+(S.msg?'<div class="msg '+S.msg.k+'">'+esc(S.msg.t)+'</div>':'')+'</div></div>'+
-   '<div class="card" style="margin-top:10px"><div class="b">직원 ('+S.staff.length+'명)</div><div class="mu sm" style="margin-bottom:6px">이름·PIN·권한은 구글 시트 "직원" 탭에서 바꿉니다.</div>'+
+   '<div class="card" style="margin-top:10px"><div class="b">직원 ('+S.staff.length+'명)</div><div class="mu sm" style="margin-bottom:6px">PIN 변경·퇴사 처리는 구글 시트 "직원" 탭에서 합니다.</div>'+
    S.staff.map(function(x){return '<span class="chip '+(x.role==='admin'?'':'gr')+'" style="margin:3px 4px 3px 0">'+esc(x.name)+(x.role==='admin'?' · 관리자':'')+'</span>';}).join('')+'</div>'+
+   '<div class="card" style="margin-top:10px"><div class="b">새 직원 추가</div><div class="mu sm" style="margin-top:2px">이름만 넣으면 로그인 계정, PIN, 개인 시트, 전체 보기 연결까지 자동으로 만듭니다.</div>'+
+   '<label for="ns-n">이름</label><input id="ns-n" placeholder="예: 홍길동" autocomplete="off">'+
+   '<label for="ns-p">PIN (비우면 자동 생성)</label><input id="ns-p" inputmode="numeric" maxlength="4" placeholder="자동" autocomplete="off">'+
+   '<button class="btn full" style="margin-top:12px" data-act="addstaff">직원 추가</button>'+
+   '<div id="nsmsg" style="margin-top:8px">'+(S.staffMsg?'<div class="msg '+S.staffMsg.k+'">'+esc(S.staffMsg.t)+'</div>':'')+'</div></div>'+
    '<div class="mu sm" style="margin:12px 0 8px">로그인: '+esc(S.user.name)+' (관리자)</div><button class="btn gh full" data-act="logout">로그아웃</button></div>';
 }
 
@@ -362,8 +431,8 @@ document.addEventListener('click', async function(ev){
   try{
     if(act==='login') return doLogin();
     if(act==='logout'){ localStorage.removeItem('wc_auth'); S.auth=null; S.user=null; S.tab='home'; S.msg=null; S.sheet=false; S.shiftSheet=false; resetScroll(); return render(); }
-    if(act==='tab'){ S.tab=el.getAttribute('data-tab'); S.msg=null; S.sheet=false; S.shiftSheet=false; resetScroll(); return render(); }
-    if(act==='month'){ var nm=shiftMonth(S.month, Number(el.getAttribute('data-d'))); if(nm>curMonth()) return; S.month=nm; resetScroll(); await loadState(); return render(); }
+    if(act==='tab'){ S.tab=el.getAttribute('data-tab'); S.msg=null; S.staffMsg=null; S.sheet=false; S.shiftSheet=false; resetScroll(); return render(); }
+    if(act==='month'){ var nm=shiftMonth(S.month, Number(el.getAttribute('data-d'))); if(nm>curMonth()) return; S.month=nm; S.calDay=null; resetScroll(); await loadState(); return render(); }
     if(act==='punch'){ var wnt=el.getAttribute('data-want'); if(wnt==='출근'){ S.shiftSheet=true; S.msg=null; return render(); } return doPunch(wnt); }
     if(act==='shiftclose'){ S.shiftSheet=false; return render(); }
     if(act==='shiftgo') return doShiftGo();
@@ -373,8 +442,12 @@ document.addEventListener('click', async function(ev){
     if(act==='sheetclose'){ S.sheet=false; return render(); }
     if(act==='adminadd') return doAdminAdd();
     if(act==='del') return doDelete(el);
+    if(act==='calday'){ S.calDay=el.getAttribute('data-d'); return render(); }
+    if(act==='logview'){ S.logView=el.getAttribute('data-v'); return render(); }
+    if(act==='addstaff') return doAddStaff();
   }catch(e){ toast(e.message||'오류가 발생했습니다.'); }
 });
+document.addEventListener('keydown', function(ev){ if(ev.key==='Enter' && ev.target && (ev.target.id==='lp'||ev.target.id==='ln')){ ev.preventDefault(); doLogin(); } });
 document.addEventListener('input', function(ev){ var id=ev.target&&ev.target.id; if(id==='sf-s'||id==='sf-e'){ var o=$('sf-sum'); if(o) o.textContent=shiftSum($('sf-s').value,$('sf-e').value); } });
 document.addEventListener('change', async function(ev){
   var el=ev.target; var act=el.getAttribute&&el.getAttribute('data-act');
@@ -391,7 +464,7 @@ async function doLogin(){
   try{
     var r=await api('login'); if(!r.ok) throw new Error(r.error);
     S.user=r.user; S.cfg=r.config; S.month=kstStr(new Date()).slice(0,7);
-    save('wc_auth',S.auth); save('wc_last_name',name); save('wc_consent',true);
+    var rem=$('lr')?$('lr').checked:true; save('wc_remember',rem); if(rem) save('wc_auth',S.auth); else localStorage.removeItem('wc_auth'); save('wc_last_name',name); save('wc_consent',true);
     await loadState(); S.tab = S.user.role==='admin'?'dash':'home'; resetScroll(); render();
   }catch(e){ S.auth=null; $('lmsg').innerHTML='<div class="msg er">'+esc(e.message||'로그인하지 못했습니다.')+'</div>'; }
 }
@@ -428,6 +501,19 @@ async function doDelete(el){
   var r=await api('adminDelete',{row:Number(el.getAttribute('data-row')),t:t,target:nm,type:tp});
   if(!r.ok) return toast(r.error);
   toast('삭제했습니다.'+(r.warn?' '+r.warn:'')); await loadState(); render();
+}
+async function doAddStaff(){
+  if(S.addingStaff) return;
+  var n=$('ns-n').value.trim(), p=$('ns-p').value.trim(), box=$('nsmsg');
+  if(!n){ box.innerHTML='<div class="msg er">이름을 입력해 주세요.</div>'; return; }
+  if(p && !/^\d{4}$/.test(p)){ box.innerHTML='<div class="msg er">PIN은 숫자 4자리로 입력해 주세요. (비우면 자동 생성)</div>'; return; }
+  if(!window.confirm(n+' 님을 직원으로 추가할까요?')) return;
+  S.addingStaff=true; box.innerHTML='<div class="msg in">추가하는 중… 개인 시트를 만드느라 10초쯤 걸릴 수 있어요.</div>';
+  try{
+    var r=await api('adminAddStaff',{target:n,newPin:p}); if(!r.ok) throw new Error(r.error);
+    S.staffMsg={k:'ok',t:r.name+' 님 추가 완료 · PIN '+r.pin+(r.personalSheet?' · 개인 시트 만들어짐. 전체 보기 시트의 새 줄에서 "액세스 허용"을 처음 한 번 눌러 주세요.':'')+(r.warn?' '+r.warn:'')};
+    await loadState(); S.addingStaff=false; render();
+  }catch(e){ S.addingStaff=false; var b2=$('nsmsg'); if(b2) b2.innerHTML='<div class="msg er">'+esc(e.message||'추가하지 못했습니다.')+'</div>'; }
 }
 async function doAdminAdd(){
   var n=$('fa-n').value,t=$('fa-t').value,d=$('fa-d').value,h=$('fa-h').value;
@@ -480,6 +566,7 @@ function demoServer(b){
   if(b.action==='setStoreLocation'){ d.cfg.lat=b.lat; d.cfg.lng=b.lng; save('wc_demo',d); return {ok:true,config:Object.assign({},d.cfg,{hasLocation:true})}; }
   if(b.action==='adminDelete'){ var before=d.log.length; d.log=d.log.filter(function(r){return !(r.t===b.t&&r.name===b.target&&r.type===b.type);}); save('wc_demo',d); return before>d.log.length?{ok:true}:{ok:false,error:'기록을 찾을 수 없습니다.'}; }
   if(b.action==='adminAdd'){ var t=b.datetime+':00'; d.log.push({t:t,d:t.slice(0,10),name:b.target,type:b.type,dist:null,acc:null,result:'수동',memo:'관리자 추가'}); save('wc_demo',d); return {ok:true}; }
+  if(b.action==='adminAddStaff'){ var nm=String(b.target||'').trim(); if(!nm) return {ok:false,error:'이름을 입력해 주세요.'}; if(d.staff.some(function(x){return x.name===nm;})) return {ok:false,error:'이미 있는 이름입니다.'}; var pn=b.pin||('0000'+Math.floor(Math.random()*10000)).slice(-4); d.staff.push({name:nm,pin:pn,role:'staff'}); save('wc_demo',d); return {ok:true,name:nm,pin:pn,personalSheet:true,warn:''}; }
   return {ok:false,error:'알 수 없는 요청입니다.'};
 }
 function hav(a,b,c,d){ var R=6371000,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,k=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)*Math.sin(y/2); return 2*R*Math.atan2(Math.sqrt(k),Math.sqrt(1-k)); }
@@ -504,8 +591,18 @@ setInterval(function(){ var c=$('clock'); if(c) c.textContent=hhmm(kstStr(new Da
   var a=load('wc_auth');
   if(a&&a.name&&a.pin){
     S.auth=a;
-    try{ var r=await api('login'); if(r.ok){ S.user=r.user; S.cfg=r.config; await loadState(); S.tab=S.user.role==='admin'?'dash':'home'; } else { S.auth=null; localStorage.removeItem('wc_auth'); } }
-    catch(e){ S.auth=null; }
+    // 저장된 로그인은 이름·PIN이 틀렸을 때만 지웁니다. 서버가 잠깐 바쁘거나 인터넷이 불안정할 때는 지우지 않고 다시 시도합니다.
+    for(var k=0;k<3;k++){
+      try{
+        var r=await api('login');
+        if(r.ok){ S.user=r.user; S.cfg=r.config; await loadState(); S.tab=S.user.role==='admin'?'dash':'home'; S.initErr=null; break; }
+        if(/맞지 않|설정되지 않/.test(r.error||'')){ S.auth=null; localStorage.removeItem('wc_auth'); break; }
+        S.auth=null; S.initErr='서버가 바빠서 자동 로그인하지 못했습니다. 잠시 후 앱을 다시 열어 주세요.';
+      }catch(e){ S.auth=null; S.initErr='인터넷 연결을 확인한 뒤 앱을 다시 열어 주세요.'; }
+      if(k<2) await new Promise(function(res){ setTimeout(res,1500); });
+      S.auth=a;
+    }
+    if(!S.user) S.auth=null;
   }
   render();
 })();

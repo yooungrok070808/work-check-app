@@ -1,0 +1,551 @@
+/**
+ * 근무체크 서버 (Google Apps Script)
+ * - 직원 출퇴근 기록을 이 구글 시트에 저장합니다.
+ * - 위치(GPS)는 서버에서 매장과의 거리를 계산해 "범위 안/밖"만 기록하고, 좌표는 저장하지 않습니다.
+ * - 시각은 서버 시계(한국 시간)를 사용하므로 폰 시계를 바꿔도 조작할 수 없습니다.
+ *
+ * 처음 한 번: setup 함수를 실행 → 배포 → 웹 앱으로 배포 (README 참고)
+ */
+var SS_ID = '14GtKZ9V4AJ31kZpW5kWmGxFWcTOX9tgm2k9fiKMl6K4';
+function ss_() { return SpreadsheetApp.openById(SS_ID); }
+var TZ = 'Asia/Seoul';
+var SH_STAFF = '직원';
+var SH_SET = '설정';
+var SH_LOG = '기록';
+var ROUND_MIN = 30; // 출근 때 근무시간을 입력하지 않은 기록(관리자 수동 추가 등)만 이 단위로 반올림해서 개인 시트에 넣습니다
+var STAFF_NAMES = ['윤영록', '안소연', '오규민', '정우혁', '김하연', '김세진', '박태민', '박보희', '이성빈', '최지안', '김혜원'];
+var ADMIN_NAMES = ['윤영록', '사장님'];
+// 근무시간표_전체보기 시트의 ID (새 직원을 추가하면 이 시트의 '링크' 탭에 자동으로 한 줄 넣습니다). 비워 두면 건너뜁니다.
+var LINK_SS_ID = '1nED2-2z7OB0Hh28uze3gG1w_RMs1r9f9WTNOGo7DkQ8';
+
+/* ---------- 처음 설정 (한 번만 실행) ---------- */
+function setup() {
+  var ss = ss_();
+
+  var st = ss.getSheetByName(SH_STAFF) || ss.insertSheet(SH_STAFF);
+  if (st.getLastRow() < 1) {
+    st.getRange('B:B').setNumberFormat('@');
+    st.appendRow(['이름', 'PIN(4자리)', '권한']);
+    var all = STAFF_NAMES.concat(['사장님']);
+    all.forEach(function (n) {
+      var role = ADMIN_NAMES.indexOf(n) >= 0 ? '관리자' : '직원';
+      st.appendRow([n, randomPin_(), role]);
+    });
+    st.setFrozenRows(1);
+    st.getRange('A1:C1').setFontWeight('bold').setBackground('#DCE8FF');
+    st.setColumnWidth(1, 120);
+  }
+
+  var se = ss.getSheetByName(SH_SET) || ss.insertSheet(SH_SET);
+  if (se.getLastRow() < 1) {
+    se.appendRow(['항목', '값']);
+    se.appendRow(['매장 이름', '메가MGC커피 킨텍스원시티점']);
+    se.appendRow(['매장 주소', '경기 고양시 일산동구 월드고양로 19 상가동 3동 1층 222호']);
+    se.appendRow(['허용 반경(m)', 100]);
+    se.appendRow(['최대 위치 오차(m)', 100]);
+    se.appendRow(['매장 위도', 37.6637284]); // 주소(월드고양로 19) 기준 대략 위치. 매장 안에서 앱의 설정 화면으로 다시 맞추는 것을 권장
+    se.appendRow(['매장 경도', 126.7483624]);
+    se.setFrozenRows(1);
+    se.getRange('A1:B1').setFontWeight('bold').setBackground('#DCE8FF');
+    se.setColumnWidth(1, 160);
+    se.setColumnWidth(2, 380);
+  }
+
+  var lg = ss.getSheetByName(SH_LOG) || ss.insertSheet(SH_LOG);
+  if (lg.getLastRow() < 1) {
+    lg.getRange('A:B').setNumberFormat('@');
+    lg.appendRow(['일시', '날짜', '이름', '구분', '거리(m)', '위치 오차(m)', '결과', '메모']);
+    lg.setFrozenRows(1);
+    lg.getRange('A1:H1').setFontWeight('bold').setBackground('#DCE8FF');
+    lg.setColumnWidth(1, 150);
+  }
+
+  var first = ss.getSheetByName('시트1') || ss.getSheetByName('Sheet1');
+  if (first && ss.getSheets().length > 1) { try { ss.deleteSheet(first); } catch (e) {} }
+  Logger.log('설정 완료');
+}
+
+function randomPin_() {
+  var n = Math.floor(Math.random() * 10000);
+  return ('0000' + n).slice(-4);
+}
+
+/* ---------- 웹 앱 진입점 ---------- */
+function doGet() {
+  return json_({ ok: true, message: '근무체크 서버가 정상 동작 중입니다.' });
+}
+
+function doPost(e) {
+  var out;
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    var req = JSON.parse(e.postData.contents);
+    out = route_(req);
+  } catch (err) {
+    out = { ok: false, error: String(err && err.message ? err.message : err) };
+  } finally {
+    try { lock.releaseLock(); } catch (x) {}
+  }
+  return json_(out);
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function route_(req) {
+  var user = auth_(req);
+  if (req.action === 'state' || req.action === 'punch' || req.action === 'login') { try { autoCheckout_(); } catch (e) {} }
+  switch (req.action) {
+    case 'login': return { ok: true, user: user, config: publicConfig_(), now: nowStr_() };
+    case 'state': return state_(req, user);
+    case 'punch': return punch_(req, user);
+    case 'setStoreLocation': return setStoreLocation_(req, user);
+    case 'adminAdd': return adminAdd_(req, user);
+    case 'adminDelete': return adminDelete_(req, user);
+    case 'adminAddStaff': return adminAddStaff_(req, user);
+    default: throw new Error('알 수 없는 요청입니다.');
+  }
+}
+
+/* ---------- 로그인 ---------- */
+function auth_(req) {
+  var name = String(req.name || '').trim();
+  var pin = String(req.pin || '').trim();
+  if (!name || !pin) throw new Error('이름과 PIN을 입력해 주세요.');
+  var cache = CacheService.getScriptCache();
+  var key = 'fail_' + name;
+  var fails = Number(cache.get(key) || 0);
+  if (fails >= 5) throw new Error('PIN을 여러 번 틀려 10분간 잠겼습니다. 잠시 후 다시 시도해 주세요.');
+  var sh = ss_().getSheetByName(SH_STAFF);
+  var rows = sh.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]).trim() === name) {
+      var real = String(rows[i][1]).trim();
+      if (!real) throw new Error('PIN이 아직 설정되지 않았습니다. 관리자에게 문의하세요.');
+      if (real.length < 4) real = ('0000' + real).slice(-4);
+      if (real !== pin) {
+        cache.put(key, String(fails + 1), 600);
+        throw new Error('이름 또는 PIN이 맞지 않습니다.');
+      }
+      cache.remove(key);
+      return { name: name, role: String(rows[i][2]).trim() === '관리자' ? 'admin' : 'staff' };
+    }
+  }
+  cache.put(key, String(fails + 1), 600);
+  throw new Error('이름 또는 PIN이 맞지 않습니다.');
+}
+
+/* ---------- 설정 ---------- */
+function getConfig_() {
+  var sh = ss_().getSheetByName(SH_SET);
+  var rows = sh.getDataRange().getValues();
+  var m = {};
+  for (var i = 1; i < rows.length; i++) m[String(rows[i][0]).trim()] = rows[i][1];
+  return {
+    storeName: String(m['매장 이름'] || ''),
+    address: String(m['매장 주소'] || ''),
+    radius: Number(m['허용 반경(m)']) || 100,
+    maxAcc: Number(m['최대 위치 오차(m)']) || 100,
+    lat: m['매장 위도'] === '' ? null : Number(m['매장 위도']),
+    lng: m['매장 경도'] === '' ? null : Number(m['매장 경도'])
+  };
+}
+
+function publicConfig_() {
+  var c = getConfig_();
+  return { storeName: c.storeName, address: c.address, radius: c.radius, maxAcc: c.maxAcc, hasLocation: c.lat !== null && c.lng !== null && !isNaN(c.lat) && !isNaN(c.lng) };
+}
+
+function setSetting_(label, value) {
+  var sh = ss_().getSheetByName(SH_SET);
+  var rows = sh.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]).trim() === label) { sh.getRange(i + 1, 2).setValue(value); return; }
+  }
+  sh.appendRow([label, value]);
+}
+
+function setStoreLocation_(req, user) {
+  if (user.role !== 'admin') throw new Error('관리자만 할 수 있습니다.');
+  var lat = Number(req.lat), lng = Number(req.lng), acc = Number(req.acc);
+  if (!isFinite(lat) || !isFinite(lng)) throw new Error('위치를 읽지 못했습니다.');
+  if (isFinite(acc) && acc > 50) throw new Error('위치 오차가 ±' + Math.round(acc) + 'm로 큽니다. 매장 창가나 입구에서 다시 시도해 주세요.');
+  setSetting_('매장 위도', lat);
+  setSetting_('매장 경도', lng);
+  return { ok: true, config: publicConfig_() };
+}
+
+/* ---------- 기록 ---------- */
+function nowStr_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'); }
+
+function readLog_() {
+  var sh = ss_().getSheetByName(SH_LOG);
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var vals = sh.getRange(2, 1, last - 1, 8).getValues();
+  var disp = sh.getRange(2, 1, last - 1, 1).getDisplayValues(); // 시트에 보이는 글자 그대로(시간대 영향 없음)
+  var out = [];
+  for (var i = 0; i < vals.length; i++) {
+    var r = vals[i];
+    out.push({
+      row: i + 2,
+      t: normT_(disp[i][0], r[0]),
+      d: normT_(disp[i][0], r[0]).substring(0, 10),
+      name: String(r[2]),
+      type: String(r[3]),
+      dist: r[4] === '' ? null : Number(r[4]),
+      acc: r[5] === '' ? null : Number(r[5]),
+      result: String(r[6]),
+      memo: String(r[7] || '')
+    });
+  }
+  return out;
+}
+
+// 시트에 보이는 일시 글자(예: 2026-12-04 2:55:09)를 yyyy-MM-dd HH:mm:ss 로 맞춥니다.
+function normT_(display, raw) {
+  var m = String(display).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2}) (\d{1,2}):(\d{2}):(\d{2})$/);
+  if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) + ' ' + ('0' + m[4]).slice(-2) + ':' + m[5] + ':' + m[6];
+  return cellStr_(raw, 'yyyy-MM-dd HH:mm:ss');
+}
+var SS_TZ_ = null;
+function ssTz_() { if (!SS_TZ_) SS_TZ_ = ss_().getSpreadsheetTimeZone() || TZ; return SS_TZ_; }
+function cellStr_(v, fmt) {
+  if (v instanceof Date) return Utilities.formatDate(v, ssTz_(), fmt);
+  return String(v);
+}
+
+function appendLog_(name, type, dist, acc, result, memo, when) {
+  var sh = ss_().getSheetByName(SH_LOG);
+  var t = when || nowStr_();
+  var row = sh.getLastRow() + 1;
+  sh.getRange(row, 1, 1, 2).setNumberFormat('@'); // 일시·날짜를 글자로 저장(시트가 날짜로 바꾸지 못하게)
+  sh.getRange(row, 1, 1, 8).setValues([[t, t.substring(0, 10), name, type, dist === null ? '' : Math.round(dist), acc === null ? '' : Math.round(acc), result, memo || '']]);
+  return t;
+}
+
+function isValid_(r) { return r.result === '정상' || r.result === '수동'; }
+
+function byTime_(a, b) { return a.t < b.t ? -1 : (a.t > b.t ? 1 : 0); }
+
+function parseKst_(s) { return new Date(s.replace(' ', 'T') + '+09:00'); }
+
+function monthRange_(month) {
+  var y = Number(month.substring(0, 4)), m = Number(month.substring(5, 7));
+  var from = Utilities.formatDate(new Date(Date.UTC(y, m - 1, 1) - 24 * 3600 * 1000), 'UTC', 'yyyy-MM-dd');
+  var to = Utilities.formatDate(new Date(Date.UTC(y, m, 2)), 'UTC', 'yyyy-MM-dd');
+  return { from: from, to: to };
+}
+
+function state_(req, user) {
+  var month = String(req.month || nowStr_().substring(0, 7));
+  var rg = monthRange_(month);
+  var all = readLog_();
+  var recs = all.filter(function (r) { return r.d >= rg.from && r.d <= rg.to; });
+  var staffNames = [];
+  var sh = ss_().getSheetByName(SH_STAFF);
+  var rows = sh.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) if (String(rows[i][0]).trim()) staffNames.push({ name: String(rows[i][0]).trim(), role: String(rows[i][2]).trim() === '관리자' ? 'admin' : 'staff' });
+  var out = { ok: true, now: nowStr_(), month: month, config: publicConfig_() };
+  if (user.role === 'admin') {
+    out.records = recs;
+    out.staff = staffNames;
+  } else {
+    out.records = recs.filter(function (r) { return r.name === user.name && isValid_(r); });
+  }
+  var mine = all.filter(function (r) { return r.name === user.name && isValid_(r); }).sort(byTime_);
+  out.last = mine.length ? mine[mine.length - 1] : null;
+  return out;
+}
+
+/* ---------- 개인 시트 자동 입력 ----------
+ * 직원 탭 D열(개인시트ID)에 적힌 개인 구글 시트의 "이름" 탭(없으면 첫 탭)에
+ * 이번 달 날짜별 근무시간(퇴근까지 끝난 기록의 합계)을 숫자로 채웁니다.
+ * 1~15일은 4행(B~P), 16~31일은 5행(B~Q). 기록이 없는 날의 칸은 건드리지 않습니다.
+ * A1 제목에 (yyyy-MM)을 적어 두고, 달이 바뀌면 그 달 첫 입력 때 칸을 비웁니다. */
+function personalId_(name) {
+  var rows = ss_().getSheetByName(SH_STAFF).getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]).trim() === name) return String(rows[i][3] || '').trim();
+  }
+  return '';
+}
+
+// 출근할 때 입력한 근무시간("근무 10:00~16:30")을 분으로 바꿉니다. 없으면 null.
+function shiftMin_(memo) {
+  var m = String(memo || '').match(/근무 (\d{2}):(\d{2})~(\d{2}):(\d{2})/);
+  if (!m) return null;
+  var a = Number(m[1]) * 60 + Number(m[2]), b = Number(m[3]) * 60 + Number(m[4]);
+  if (b <= a) b += 1440;
+  return b - a;
+}
+
+function monthHours_(name, month) {
+  var recs = readLog_().filter(function (r) { return r.name === name && isValid_(r); }).sort(byTime_);
+  var days = {}, open = null;
+  recs.forEach(function (r) {
+    if (r.type === '출근') { open = r; return; }
+    if (!open) return;
+    var sm = shiftMin_(open.memo);
+    var h = sm !== null ? sm / 60 : Math.round(Math.max(0, (parseKst_(r.t).getTime() - parseKst_(open.t).getTime()) / 60000) / ROUND_MIN) * ROUND_MIN / 60;
+    var d = open.t.substring(0, 10);
+    if (d.substring(0, 7) === month) { var k = Number(d.substring(8, 10)); days[k] = (days[k] || 0) + h; }
+    open = null;
+  });
+  return days;
+}
+
+// 관리자 계정의 출퇴근은 모두 "테스트 기록"입니다. 개인 시트·근무시간 통계에 반영하지 않습니다.
+function isAdminName_(name) {
+  var rows = ss_().getSheetByName(SH_STAFF).getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]).trim() === name) return String(rows[i][2]).trim() === '관리자';
+  }
+  return false;
+}
+
+function syncPersonal_(name, clearDays) {
+  if (isAdminName_(name)) return;
+  var id = personalId_(name);
+  if (!id) return;
+  var month = nowStr_().substring(0, 7);
+  var days = monthHours_(name, month);
+  var ps = SpreadsheetApp.openById(id);
+  var sh = ps.getSheetByName(name) || ps.getSheets()[0];
+  var m = String(sh.getRange('A1').getValue()).match(/\((\d{4}-\d{2})\)/);
+  var rng = sh.getRange('B4:Q5');
+  var vals = rng.getValues();
+  if (m && m[1] !== month) vals = [new Array(16).fill(''), new Array(16).fill('')];
+  Object.keys(days).forEach(function (k) {
+    var d = Number(k), v = Math.round(days[k] * 100) / 100;
+    if (d <= 15) vals[0][d - 1] = v; else vals[1][d - 16] = v;
+  });
+  (clearDays || []).forEach(function (d) {
+    if (days[d] === undefined) { if (d <= 15) vals[0][d - 1] = ''; else vals[1][d - 16] = ''; }
+  });
+  rng.setValues(vals);
+  if (!m || m[1] !== month) sh.getRange('A1').setValue('월간 근무시간표 (' + month + ')');
+}
+
+// 에디터에서 직접 실행하면 모든 직원의 개인 시트를 한 번에 다시 채웁니다.
+function syncAllPersonal() {
+  var rows = ss_().getSheetByName(SH_STAFF).getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    var n = String(rows[i][0]).trim();
+    if (!n || !String(rows[i][3] || '').trim()) continue;
+    try { syncPersonal_(n); Logger.log(n + ' 완료'); } catch (e) { Logger.log(n + ' 실패: ' + e); }
+  }
+}
+
+/* ---------- 출퇴근 ---------- */
+function haversine_(lat1, lon1, lat2, lon2) {
+  var R = 6371000, toRad = Math.PI / 180;
+  var dLat = (lat2 - lat1) * toRad, dLon = (lon2 - lon1) * toRad;
+  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function punch_(req, user) {
+  var cfg = getConfig_();
+  var isAdmin = user.role === 'admin'; // 관리자는 위치와 상관없이 출퇴근을 기록할 수 있습니다(테스트용)
+  var noLoc = cfg.lat === null || cfg.lng === null || isNaN(cfg.lat) || isNaN(cfg.lng);
+  if (noLoc && !isAdmin) {
+    return { ok: false, error: '매장 위치가 아직 설정되지 않았습니다. 관리자가 매장에서 "현재 위치를 매장으로 설정"을 먼저 해 주세요.' };
+  }
+  var lat = Number(req.lat), lng = Number(req.lng), acc = Number(req.acc);
+  var hasPos = isFinite(lat) && isFinite(lng);
+  if (!hasPos && !isAdmin) return { ok: false, error: '위치를 읽지 못했습니다. 위치 권한을 확인해 주세요.' };
+  if (!isFinite(acc)) acc = 0;
+  var dist = (hasPos && !noLoc) ? haversine_(lat, lng, cfg.lat, cfg.lng) : null;
+
+  var all = readLog_();
+  var mine = all.filter(function (r) { return r.name === user.name && isValid_(r); }).sort(byTime_);
+  var last = mine.length ? mine[mine.length - 1] : null;
+  var nowMs = Date.now();
+  var type = (last && last.type === '출근' && (nowMs - parseKst_(last.t).getTime()) < 16 * 3600 * 1000) ? '퇴근' : '출근';
+
+  if (req.want === '퇴근' && type === '출근' && last && last.type === '퇴근' && /자동 퇴근/.test(last.memo)) {
+    return { ok: false, error: '종료 시각이 지나 이미 자동으로 퇴근 처리되었습니다.', refresh: true };
+  }
+  if (req.want && req.want !== type) {
+    return { ok: false, error: '상태가 바뀌었습니다. 화면을 새로고침한 뒤 다시 눌러 주세요.', refresh: true };
+  }
+  if (last && (nowMs - parseKst_(last.t).getTime()) < 30 * 1000) {
+    return { ok: false, error: '방금 기록되었습니다. 잠시 후 다시 확인해 주세요.', refresh: true };
+  }
+  if (!isAdmin && acc > cfg.maxAcc) {
+    appendLog_(user.name, type, dist, acc, '거부(위치 오차)', '');
+    return { ok: false, error: '위치 오차가 ±' + Math.round(acc) + 'm로 커서 기록하지 않았습니다. 창가나 실외에서 잠시 후 다시 시도해 주세요.' };
+  }
+  if (!isAdmin && dist > cfg.radius) {
+    appendLog_(user.name, type, dist, acc, '거부(범위 밖)', '');
+    return { ok: false, error: '매장에서 약 ' + Math.round(dist) + 'm 떨어져 있어 기록하지 않았습니다. (허용 ' + cfg.radius + 'm)' };
+  }
+  var memo = '';
+  if (type === '출근' && req.shift) {
+    var sA = String(req.shift.s || ''), sB = String(req.shift.e || '');
+    if (!/^\d{2}:\d{2}$/.test(sA) || !/^\d{2}:\d{2}$/.test(sB) || sA === sB) return { ok: false, error: '근무 시작·종료 시간이 올바르지 않습니다.' };
+    memo = '근무 ' + sA + '~' + sB;
+  }
+  var bypass = isAdmin && (dist === null || dist > cfg.radius || acc > cfg.maxAcc);
+  if (isAdmin) memo += (memo ? ' ' : '') + '[관리자 테스트' + (bypass ? ': 위치 무시' : '') + ']';
+  var t = appendLog_(user.name, type, dist, acc, '정상', memo);
+  var warn = '';
+  if (type === '퇴근') { try { syncPersonal_(user.name); } catch (e) { warn = '기록은 저장됐지만 개인 시트에 반영하지 못했습니다.'; } }
+  return { ok: true, type: type, t: t, dist: dist === null ? null : Math.round(dist), warn: warn, note: isAdmin ? '테스트 기록이라 근무시간·현황·개인 시트에는 반영되지 않습니다' : '' };
+}
+
+
+/* ---------- 종료 시각이 되면 위치와 상관없이 자동 퇴근 ----------
+ * 출근할 때 입력한 근무 종료 시각이 지났는데 퇴근 기록이 없는 직원(관리자 계정 제외)에게
+ * 종료 시각으로 퇴근 기록을 자동으로 남깁니다. 5분마다 도는 시간 트리거(installAutoCheckout)와
+ * 앱이 열릴 때마다 실행됩니다. */
+function endTime_(inT, m) {
+  var d = inT.substring(0, 10);
+  var c1 = d + ' ' + m[3] + ':' + m[4] + ':00';
+  var next = Utilities.formatDate(new Date(parseKst_(d + ' 00:00:00').getTime() + 24 * 3600 * 1000), 'Asia/Seoul', 'yyyy-MM-dd');
+  var c2 = next + ' ' + m[3] + ':' + m[4] + ':00';
+  var c = c1 >= inT ? c1 : c2;
+  if (parseKst_(c).getTime() - parseKst_(inT).getTime() > 16 * 3600 * 1000) return null;
+  return c;
+}
+
+function autoCheckout_() {
+  var staff = ss_().getSheetByName(SH_STAFF).getDataRange().getValues();
+  var isStaff = {};
+  for (var i = 1; i < staff.length; i++) {
+    var n = String(staff[i][0]).trim();
+    if (n && String(staff[i][2]).trim() !== '관리자') isStaff[n] = true;
+  }
+  var recs = readLog_().filter(isValid_).sort(byTime_);
+  var last = {};
+  recs.forEach(function (r) { last[r.name] = r; });
+  var nowT = nowStr_(), done = [];
+  Object.keys(last).forEach(function (name) {
+    var r = last[name];
+    if (!isStaff[name] || r.type !== '출근') return;
+    var m = String(r.memo || '').match(/근무 (\d{2}):(\d{2})~(\d{2}):(\d{2})/);
+    if (!m) return;
+    var endT = endTime_(r.t, m);
+    if (!endT || endT > nowT) return;
+    appendLog_(name, '퇴근', null, null, '정상', '자동 퇴근(종료 시각)', endT);
+    done.push(name);
+  });
+  done.forEach(function (n) { try { syncPersonal_(n); } catch (e) {} });
+  return done;
+}
+
+function autoCheckoutJob() {
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(20000); autoCheckout_(); } finally { try { lock.releaseLock(); } catch (x) {} }
+}
+
+// 편집기에서 한 번만 실행하세요(5분마다 자동 퇴근 확인).
+function installAutoCheckout() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'autoCheckoutJob') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('autoCheckoutJob').timeBased().everyMinutes(5).create();
+}
+
+/* ---------- 관리자: 기록 삭제 ---------- */
+function adminDelete_(req, user) {
+  if (user.role !== 'admin') throw new Error('관리자만 할 수 있습니다.');
+  var sh = ss_().getSheetByName(SH_LOG);
+  var row = Number(req.row);
+  if (!isFinite(row) || row < 2 || row > sh.getLastRow()) throw new Error('기록을 찾을 수 없습니다. 새로고침한 뒤 다시 시도해 주세요.');
+  var v = sh.getRange(row, 1, 1, 8).getValues()[0];
+  if (normT_(sh.getRange(row, 1).getDisplayValue(), v[0]) !== String(req.t) || String(v[2]) !== String(req.target) || String(v[3]) !== String(req.type)) {
+    throw new Error('목록이 바뀌었습니다. 새로고침한 뒤 다시 시도해 주세요.');
+  }
+  sh.deleteRow(row);
+  var warn = '';
+  try {
+    var t = String(req.t);
+    var days = t.substring(0, 7) === nowStr_().substring(0, 7) ? [Number(t.substring(8, 10))] : [];
+    syncPersonal_(String(req.target), days);
+  } catch (e) { warn = '기록은 삭제됐지만 개인 시트에 반영하지 못했습니다.'; }
+  return { ok: true, warn: warn };
+}
+
+/* ---------- 관리자: 누락 기록 직접 추가 ---------- */
+function adminAdd_(req, user) {
+  if (user.role !== 'admin') throw new Error('관리자만 할 수 있습니다.');
+  var target = String(req.target || '').trim();
+  var type = String(req.type || '').trim();
+  var dt = String(req.datetime || '').trim(); // yyyy-MM-dd HH:mm
+  if (['출근', '퇴근'].indexOf(type) < 0) throw new Error('구분은 출근 또는 퇴근이어야 합니다.');
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(dt)) throw new Error('일시 형식이 올바르지 않습니다.');
+  var ok = false;
+  var rows = ss_().getSheetByName(SH_STAFF).getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) if (String(rows[i][0]).trim() === target) ok = true;
+  if (!ok) throw new Error('직원 이름이 목록에 없습니다.');
+  appendLog_(target, type, null, null, '수동', '관리자(' + user.name + ') 추가', dt + ':00');
+  var warn = '';
+  try { syncPersonal_(target); } catch (e) { warn = '기록은 저장됐지만 개인 시트에 반영하지 못했습니다.'; }
+  return { ok: true, warn: warn };
+}
+
+
+/* ---------- 관리자: 새 직원 추가 (앱 설정 화면) ----------
+ * 이름(과 선택 PIN)만 받으면
+ *  1) 직원 탭에 한 줄 추가 (PIN은 비우면 자동 생성) → 바로 로그인 가능
+ *  2) 기존 직원의 개인 시트를 복사해 근무시간표_이름 시트를 만들고 D열에 ID 기록
+ *  3) 근무시간표_전체보기의 '링크' 탭에 이름·주소 한 줄 추가
+ * 2), 3)이 실패해도 1)은 유지하고 warn 으로 알려 줍니다. */
+function adminAddStaff_(req, user) {
+  if (user.role !== 'admin') throw new Error('관리자만 할 수 있습니다.');
+  var name = String(req.target || '').replace(/\s+/g, ' ').trim();
+  if (!name || name.length > 20 || /[\\\/\[\]\*\?:'"]/.test(name)) throw new Error('이름을 확인해 주세요. (20자 이내, 특수문자 제외)');
+  var sh = ss_().getSheetByName(SH_STAFF);
+  var rows = sh.getDataRange().getValues();
+  var pins = {}, tmplId = '';
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]).trim() === name) throw new Error('이미 있는 이름입니다.');
+    var p = String(rows[i][1]).trim(); if (p) pins[('0000' + p).slice(-4)] = true;
+    if (!tmplId && String(rows[i][3] || '').trim() && String(rows[i][2]).trim() !== '관리자') tmplId = String(rows[i][3]).trim();
+  }
+  var pin = String(req.newPin || '').trim();
+  if (pin) {
+    if (!/^\d{4}$/.test(pin)) throw new Error('PIN은 숫자 4자리여야 합니다.');
+    if (pins[pin]) throw new Error('다른 직원이 쓰는 PIN입니다. 다른 번호를 입력하거나 비워 두세요.');
+  } else {
+    for (var t = 0; t < 200; t++) { pin = randomPin_(); if (!pins[pin]) break; }
+  }
+  var r = sh.getLastRow() + 1;
+  sh.getRange(r, 1, 1, 4).setNumberFormat('@').setValues([[name, pin, '직원', '']]);
+  var warns = [], url = '', id = '';
+  try {
+    if (!tmplId) throw new Error('복사할 개인 시트 양식이 없습니다');
+    var ns = SpreadsheetApp.openById(tmplId).copy('근무시간표_' + name);
+    id = ns.getId(); url = ns.getUrl();
+    var tab = ns.getSheets()[0];
+    tab.setName(name);
+    tab.getRange('A4').setValue(name);
+    tab.getRange('B4:Q5').clearContent();
+    tab.getRange('A1').setValue('월간 근무시간표 (' + nowStr_().substring(0, 7) + ')');
+    sh.getRange(r, 4).setNumberFormat('@').setValue(id);
+  } catch (e) { warns.push('개인 시트를 자동으로 만들지 못했습니다(' + e.message + '). 직원 탭 D열에 직접 넣어 주세요.'); }
+  if (id && LINK_SS_ID) {
+    try { addLinkRow_(name, url); }
+    catch (e) { warns.push('전체 보기 시트에 연결하지 못했습니다(' + e.message + ').'); }
+  }
+  return { ok: true, name: name, pin: pin, personalSheet: !!id, warn: warns.join(' ') };
+}
+
+// 전체 보기 시트의 '링크' 탭 첫 빈 줄(3행부터)에 이름·주소를 넣고, 전체 보기 탭에 수식이 없으면 채웁니다.
+function addLinkRow_(name, url) {
+  var lss = SpreadsheetApp.openById(LINK_SS_ID);
+  var lk = lss.getSheetByName('링크');
+  var last = Math.max(lk.getLastRow(), 2), r = 0;
+  var a = lk.getRange(3, 1, Math.max(last - 2, 1), 1).getValues();
+  for (var i = 0; i < a.length; i++) if (!String(a[i][0]).trim()) { r = 3 + i; break; }
+  if (!r) r = last + 1;
+  lk.getRange(r, 1, 1, 2).setValues([[name, url]]);
+  var ov = lss.getSheetByName('전체 보기');
+  var row = 4 + 2 * (r - 3);
+  if (ov && ov.getRange(row, 2).getFormula() === '') {
+    ov.getRange(row, 1).setFormula('=IF(\'링크\'!A' + r + '="","",HYPERLINK(\'링크\'!B' + r + ',\'링크\'!A' + r + '))');
+    ov.getRange(row, 2).setFormula('=IF(OR(\'링크\'!B' + r + '="",\'링크\'!A' + r + '=""),"",IMPORTRANGE(\'링크\'!B' + r + ',\'링크\'!A' + r + '&"!B4:Q5"))');
+  }
+}
