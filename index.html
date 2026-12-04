@@ -314,9 +314,9 @@ function viewStaffApp(){
 /* 관리자 */
 var ATABS=[['dash','현황','📊'],['mine','출근','⏱'],['month','월간','🗓'],['log','기록','📋'],['set','설정','⚙️']];
 function viewAdminApp(){
-  if(['dash','mine','month','log','set','swap'].indexOf(S.tab)<0) S.tab='dash';
-  if(S.tab==='swap'&&!(window.WCX&&WCX.ok())) S.tab='dash';
-  var body = S.tab==='swap'?WCX.viewSwap(): S.tab==='dash'?aDash(): S.tab==='mine'?viewHome(): S.tab==='month'?aMonth(): S.tab==='log'?aLog(): aSet();
+  if(['dash','mine','month','log','set','swap','pay'].indexOf(S.tab)<0) S.tab='dash';
+  if((S.tab==='swap'||S.tab==='pay')&&!(window.WCX&&WCX.ok())) S.tab='dash';
+  var body = S.tab==='pay'?WCX.viewPay(): S.tab==='swap'?WCX.viewSwap(): S.tab==='dash'?aDash(): S.tab==='mine'?viewHome(): S.tab==='month'?aMonth(): S.tab==='log'?aLog(): aSet();
   return body+navBar(window.WCX?WCX.tabs(ATABS):ATABS)+(S.sheet?aSheet():'')+(S.shiftSheet?shiftSheetHtml():'');
 }
 function aDash(){
