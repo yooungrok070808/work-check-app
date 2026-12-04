@@ -5,3 +5,5 @@ window.APP_CONFIG = {
   STORE_NAME: "메가MGC커피 킨텍스원시티점",
   STORE_ADDRESS: "경기 고양시 일산동구 월드고양로 19 상가동 3동 1층 222호"
 };
+// 기념일/계절 장식(theme.js) 불러오기 - 실패해도 앱 동작에는 영향 없음
+(function(){var t=document.createElement('script');t.src='theme.js';document.head.appendChild(t);})();
