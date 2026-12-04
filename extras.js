@@ -81,9 +81,10 @@
 
   function kingHtml() {
     var ss = W.sessions ? W.sessions() : [], tot = {};
-    ss.forEach(function (s) { if (s.state === 'ok') tot[s.name] = (tot[s.name] || 0) + s.hours; });
+    if (!isAdmin()) { var k = X.d && X.d.king; if (!k) return ''; (k.hours || []).forEach(function (r) { tot[r.name] = r.h; }); }
+    else ss.forEach(function (s) { if (s.state === 'ok') tot[s.name] = (tot[s.name] || 0) + s.hours; });
     var hn = Object.keys(tot).sort(function (a, b) { return tot[b] - tot[a]; });
-    var sw = {}; ((X.d && X.d.swaps) || []).forEach(function (s) {
+    var sw = {}; if (!isAdmin()) { if (X.d.king.swap) sw[X.d.king.swap.name] = X.d.king.swap.n; } else ((X.d && X.d.swaps) || []).forEach(function (s) {
       if (s.sub && s.date && s.date.slice(0, 7) === S.month && ['대타 확정', '승인', '승인 대기'].indexOf(s.status) >= 0) sw[s.sub] = (sw[s.sub] || 0) + 1;
     });
     var sn = Object.keys(sw).sort(function (a, b) { return sw[b] - sw[a]; });
@@ -253,7 +254,7 @@
     if (X.ok && X.d) {
       if (tab === 'home' || (ad && tab === 'dash')) {
         html = alarmHtml() + noticeHtml() + inst;
-        if (ad && tab === 'dash') html += kingHtml();
+        html += kingHtml();
         anchor = app.querySelector('.hbar') || app.querySelector('.head'); mode = 'after';
       } else if (!ad && tab === 'records') {
         html = noticeHtml() + '<button class="xbtn gh" style="width:100%;margin:0 0 10px;padding:13px" data-x="snew">대타 요청하기</button>'; var f = app.querySelector('.fill'); if (f) { var w = document.createElement('div'); w.className = 'pad xp'; w.innerHTML = html; f.insertBefore(w, f.firstChild); }
