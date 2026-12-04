@@ -89,6 +89,9 @@ table.mt th.tot{background:var(--pri-l);color:var(--ink);z-index:3}
 .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:16px 16px calc(var(--sb) + 16px);z-index:41;box-shadow:0 -8px 30px rgba(0,0,0,.2)}
 .sheet h2{margin:0 0 4px;font-size:17px;font-weight:900}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.g2>*{min-width:0}
+.sheet input[type=date],.sheet input[type=time]{display:block;min-width:0;max-width:100%;width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:center;height:48px;line-height:1.2;font-family:inherit}
+.sheet input[type=date]::-webkit-date-and-time-value,.sheet input[type=time]::-webkit-date-and-time-value{text-align:center;min-width:0;margin:0 auto}
 .grab{width:42px;height:5px;border-radius:3px;background:var(--bd);margin:0 auto 12px}
 .tp{min-width:0;background:var(--pri-l);border:2px solid var(--pri);border-radius:18px;padding:10px 10px 10px;text-align:center}
 .tp .tl{font-size:12px;font-weight:800;color:#7A5A00;letter-spacing:.2px}
