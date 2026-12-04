@@ -64,7 +64,7 @@
     if (!ITEMS[name]) return;
     var url = 'data:image/svg+xml,' + encodeURIComponent(tile(name));
     var s = document.createElement('style');
-    s.textContent = '.tdc{position:fixed;left:0;right:0;max-width:520px;margin:0 auto;top:0;height:' + H + 'px;pointer-events:none;z-index:30;background:url("' + url + '") repeat-x 0 0/' + W + 'px ' + H + 'px}body:not(.tlogin) .tdc{height:16px}body:not(.tlogin) .tsn{display:none}';
+    s.textContent = '.tdc{position:fixed;left:0;right:0;max-width:520px;margin:0 auto;top:0;height:' + H + 'px;pointer-events:none;z-index:30;background:url("' + url + '") repeat-x 0 0/' + W + 'px ' + H + 'px}body:not(.tlogin) .tdc{height:16px}';
     var snow = name === 'christmas' && !(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
     if (snow) {
       s.textContent += '.tsn{position:fixed;left:0;right:0;max-width:520px;margin:0 auto;top:0;height:250px;pointer-events:none;overflow:hidden;z-index:29;-webkit-mask-image:linear-gradient(#000 30%,transparent 100%);mask-image:linear-gradient(#000 30%,transparent 100%)}' +
