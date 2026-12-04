@@ -72,6 +72,23 @@
         '@keyframes tsf{from{transform:translate(0,0)}50%{transform:translate(14px,125px)}to{transform:translate(-6px,260px)}}';
     }
     document.head.appendChild(s);
+    if (name === 'christmas') {
+      var bw = 160, bh = 40, bc = ['#E53935', '#FFC800', '#2F8F5B', '#3E8EDE', '#E53935'], b = '<svg xmlns="http://www.w3.org/2000/svg" width="' + bw + '" height="' + bh + '" viewBox="0 0 ' + bw + ' ' + bh + '">';
+      b += '<path d="M0 10Q40 22 80 10T160 10" fill="none" stroke="#3B5A3F" stroke-width="1.3"/>';
+      [[16, 14.5], [48, 16.5], [80, 10], [112, 14.5], [144, 16.5]].forEach(function (p, i) {
+        b += '<circle cx="' + p[0] + '" cy="' + (p[1] + 5) + '" r="7" fill="' + bc[i] + '" opacity=".22"/><rect x="' + (p[0] - 1.6) + '" y="' + (p[1] - 1) + '" width="3.2" height="2.6" rx=".6" fill="#6B6B6B"/><ellipse cx="' + p[0] + '" cy="' + (p[1] + 5) + '" rx="3.2" ry="4.4" fill="' + bc[i] + '"/><ellipse cx="' + (p[0] - 1) + '" cy="' + (p[1] + 3.6) + '" rx=".9" ry="1.4" fill="#fff" opacity=".7"/>';
+      });
+      [[32, 31], [96, 29], [130, 33]].forEach(function (p) {
+        b += '<g stroke="#9DB7D6" stroke-width="1" stroke-linecap="round"><line x1="' + (p[0] - 3.5) + '" y1="' + p[1] + '" x2="' + (p[0] + 3.5) + '" y2="' + p[1] + '"/><line x1="' + (p[0] - 1.8) + '" y1="' + (p[1] - 3) + '" x2="' + (p[0] + 1.8) + '" y2="' + (p[1] + 3) + '"/><line x1="' + (p[0] - 1.8) + '" y1="' + (p[1] + 3) + '" x2="' + (p[0] + 1.8) + '" y2="' + (p[1] - 3) + '"/></g>';
+      });
+      b += '</svg>';
+      var bu = 'data:image/svg+xml,' + encodeURIComponent(b);
+      s.textContent += 'body:not(.tlogin) .ttop{position:fixed;left:0;right:0;max-width:520px;margin:0 auto;top:0;height:calc(var(--st) + 26px);pointer-events:none;z-index:29;' +
+        'background:url("' + bu + '") repeat-x 0 calc(var(--st) - 18px)/' + bw + 'px ' + bh + 'px,repeating-linear-gradient(-45deg,rgba(217,45,32,.07) 0 10px,rgba(255,255,255,0) 10px 20px,rgba(47,143,91,.07) 20px 30px,rgba(255,255,255,0) 30px 40px),linear-gradient(#FFF6E3,#FBF8EF)}' +
+        'body.tlogin .ttop{display:none}body:not(.tlogin) .tdc{top:calc(var(--st) + 12px);height:38px}body:not(.tlogin) .head{padding-top:calc(var(--st) + 50px)}';
+      var tt = document.createElement('div'); tt.className = 'ttop'; document.body.appendChild(tt);
+    }
+
     var d = document.createElement('div');
     d.className = 'tdc';
     document.body.appendChild(d);
