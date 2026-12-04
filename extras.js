@@ -98,7 +98,7 @@
   }
   function payHtml() {
     var p = X.d && X.d.pay;
-    if (!p) return '';
+    if (!p) return '<div class="xc"><div class="b">💰 예상 급여</div><div class="mu sm" style="margin-top:3px">아직 시급이 설정되지 않았어요. 사장님이 시급을 입력하면 여기에 이번 달 예상 급여가 나와요.</div></div>';
     var mo = Number(S.month.slice(5, 7));
     return '<div class="xsum"><div class="s">' + mo + '월 예상 급여</div><div class="n">' + won(p.total) + '</div><div class="s">실제 지급액과 다를 수 있어요 · 세금 등은 반영 전</div></div>' +
       '<div class="xc"><div class="xrow"><span>평일 ' + hh(p.wdH) + ' × ' + won(p.wd) + '</span><b>' + won(p.wdPay) + '</b></div>' +
