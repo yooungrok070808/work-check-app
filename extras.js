@@ -73,6 +73,7 @@
     var out = items.slice(), t = ['swap', '교대', '🔄'];
     out.splice(out.length - 1, 0, t);
     out.splice(out.length - 1, 0, ['pay', '급여', '💰']);
+    if (!isAdmin()) out.splice(out.length - 1, 0, ['sug', '건의', '💬']);
     return out;
   }
 
@@ -138,6 +139,9 @@
         '<div class="xbtns"><button class="xbtn" data-x="rsave">저장</button></div></div>';
     });
     if (!(d.rates || []).length) h += '<div class="mu sm">등록된 직원이 없어요.</div>';
+    var sg = d.suggestions || [];
+    h += '<div class="xc"><div class="b" style="font-size:16px">💬 건의사항</div><div class="mu sm">직원이 보낸 건의가 최근 순으로 쌓여요. 매일 저녁 알림으로도 알려드려요.</div>' +
+      (sg.length ? sg.map(function (s) { return '<div style="border-top:1px solid var(--bd);margin-top:8px;padding-top:8px"><div class="mu sm" style="font-size:11.5px">' + esc(s.who) + ' · ' + esc(s.at.slice(0, 16)) + '</div><div style="white-space:pre-wrap">' + esc(s.body) + '</div></div>'; }).join('') : '<div class="mu sm" style="margin-top:8px">아직 건의가 없어요.</div>') + '</div>';
     return h;
   }
 
@@ -166,6 +170,9 @@
       (wait.length ? '<div class="b" style="margin-bottom:6px">승인 대기 ' + wait.length + '건</div>' : '');
     h += list.length ? list.map(swapCard).join('') : '<div class="mu" style="text-align:center;padding:30px 0">교대 요청이 없어요.</div>';
     return h + '</div>';
+  }
+  function viewSug() {
+    return '<div class="head"><h1>건의사항</h1></div><div class="fill pad"><div class="xc"><div class="b" style="font-size:16px">앱이나 근무에 대한 건의</div><div class="mu sm" style="margin:4px 0 8px">불편한 점이나 바라는 점을 적어 보내 주세요. 사장님께 전달돼요.</div><textarea id="xg-b" maxlength="500" style="min-height:130px" placeholder="내용을 입력해 주세요 (500자까지)"></textarea><div class="xbtns"><button class="xbtn" data-x="sugsend">건의 보내기</button></div></div></div>';
   }
   function viewPay() {
     if (!isAdmin()) {
@@ -230,6 +237,7 @@
     if (a === 'instx') { try { localStorage.setItem('wcx_inst', '1'); } catch (e) {} return W.render(); }
     if (a === 'install') { var p = window.__wcxPrompt; if (p) { p.prompt(); window.__wcxPrompt = null; try { localStorage.setItem('wcx_inst', '1'); } catch (e) {} } return; }
     if (a === 'payshow') { X.showPay = true; return W.render(); }
+    if (a === 'sugsend') { if (!v('xg-b')) return W.toast('건의 내용을 입력해 주세요.'); return act('suggestNew', { body: v('xg-b') }, '건의를 보냈어요. 고마워요!'); }
     if (a === 'snew') { X.sheet = 'swap'; return W.render(); }
     if (a === 'sclose') { X.sheet = null; return W.render(); }
     if (a === 'ssend') {
@@ -251,6 +259,6 @@
   });
 
   css();
-  window.WCX = { load: load, after: after, tabs: tabs, viewSwap: viewSwap, viewPay: viewPay, busy: busy, ok: function () { return X.ok; } };
+  window.WCX = { load: load, after: after, tabs: tabs, viewSwap: viewSwap, viewPay: viewPay, viewSug: viewSug, busy: busy, ok: function () { return X.ok; } };
   if (S.user) load();
 })();
