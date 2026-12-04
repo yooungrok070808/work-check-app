@@ -491,7 +491,7 @@ function render(){
   var f2=document.querySelector('.fill'), p=S.sc[key]; if(f2&&p){ f2.scrollTop=p.t; f2.scrollLeft=p.l; }
   if(window.WCX) WCX.after();
 }
-window.WC={S:S,api:api,render:render,esc:esc,toast:toast,today:today};
+window.WC={S:S,api:api,render:render,esc:esc,toast:toast,today:today,sessions:function(){return monthSessions();},fh:fh,curMonth:curMonth};
 (function(){ var x=document.createElement('script'); x.src='extras.js'; document.head.appendChild(x); })();
 function resetScroll(){ S.sc={}; S._sk=null; }
 document.addEventListener('click', async function(ev){

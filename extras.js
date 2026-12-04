@@ -10,6 +10,7 @@
     var s = document.createElement('style');
     s.textContent =
       '.xb{margin:8px 16px 0;border-radius:16px;padding:11px 13px;font-size:13.5px;line-height:1.45}' +
+      '.xb.kg{background:linear-gradient(135deg,#FFF4C2,#FFE08A);border:1px solid #F0C34A}html.dark .xb.kg{background:linear-gradient(135deg,#3A3016,#4A3A12);border-color:#6B5A22}' +
       '.xw .xb.nt:not(.op):not([data-act])>div:not(.t){display:none}.xw .xb.nt{margin-top:6px;padding:9px 13px;cursor:pointer}.xw .xb.nt .t:after{content:" ›";opacity:.45}.xw .xb.nt.op .t:after{content:""}.xw{padding-bottom:6px}' +
       '.xb.nt{background:var(--pri-l);border:1px solid #F0D468}.xb.ins{background:#fff;border:1px solid var(--bd)}' +
       '.xb .t{font-weight:800;display:flex;justify-content:space-between;gap:8px;align-items:center}' +
@@ -78,6 +79,21 @@
     return out;
   }
 
+  function kingHtml() {
+    var ss = W.sessions ? W.sessions() : [], tot = {};
+    ss.forEach(function (s) { if (s.state === 'ok') tot[s.name] = (tot[s.name] || 0) + s.hours; });
+    var hn = Object.keys(tot).sort(function (a, b) { return tot[b] - tot[a]; });
+    var sw = {}; ((X.d && X.d.swaps) || []).forEach(function (s) {
+      if (s.sub && s.date && s.date.slice(0, 7) === S.month && ['대타 확정', '승인', '승인 대기'].indexOf(s.status) >= 0) sw[s.sub] = (sw[s.sub] || 0) + 1;
+    });
+    var sn = Object.keys(sw).sort(function (a, b) { return sw[b] - sw[a]; });
+    if (!hn.length && !sn.length) return '';
+    var done = W.curMonth && S.month < W.curMonth(), m = Number(S.month.slice(5, 7)) + '월';
+    var medal = ['🥇', '🥈', '🥉'];
+    var top = hn.slice(0, 3).map(function (n, i) { return '<div style="display:flex;justify-content:space-between;margin-top:4px"><span>' + medal[i] + ' <b>' + esc(n) + '</b></span><span>' + W.fh(tot[n]) + '</span></div>'; }).join('');
+    return '<div class="xb kg"><div class="t"><span>🏆 ' + m + ' 근무왕' + (done ? '' : ' <span class="mu sm">(현재 순위)</span>') + '</span></div>' + top +
+      (sn.length ? '<div style="margin-top:8px;padding-top:6px;border-top:1px dashed rgba(122,90,0,.3)">🦸 대타왕 <b>' + esc(sn[0]) + '</b> <span class="mu sm">대타 ' + sw[sn[0]] + '번</span></div>' : '') + '</div>';
+  }
   function modeHtml() {
     var v = window.__mode ? window.__mode() : 'auto', o = [['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']];
     return '<div class="xc" style="margin-top:10px"><div class="b">🌙 화면 모드</div><div class="mu sm">자동은 폰 설정(다크 모드)을 따라가요.</div><div class="xbtns">' +
@@ -92,7 +108,7 @@
   function alarmHtml() {
     var n = alarmN(); if (!n) return '';
     var t = isAdmin() ? ('확인 안 한 대타 요청 ' + n + '건') : ('대타를 구하는 요청 ' + n + '건');
-    return '<button class="xb nt" style="width:100%;text-align:left;border:0;cursor:pointer;display:block" data-act="tab" data-tab="swap"><div class="t"><span>🔔 ' + t + '</span></div><div class="mu sm" style="margin-top:3px">눌러서 확인하기</div></button>';
+    return '<button class="xb nt" style="width:calc(100% - 32px);text-align:left;border:0;cursor:pointer;display:block" data-act="tab" data-tab="swap"><div class="t"><span>🔔 ' + t + '</span></div><div class="mu sm" style="margin-top:3px">눌러서 확인하기</div></button>';
   }
 
   /* ---------- 조각 ---------- */
@@ -237,6 +253,7 @@
     if (X.ok && X.d) {
       if (tab === 'home' || (ad && tab === 'dash')) {
         html = alarmHtml() + noticeHtml() + inst;
+        if (ad && tab === 'dash') html += kingHtml();
         anchor = app.querySelector('.hbar') || app.querySelector('.head'); mode = 'after';
       } else if (!ad && tab === 'records') {
         html = noticeHtml() + '<button class="xbtn gh" style="width:100%;margin:0 0 10px;padding:13px" data-x="snew">대타 요청하기</button>'; var f = app.querySelector('.fill'); if (f) { var w = document.createElement('div'); w.className = 'pad xp'; w.innerHTML = html; f.insertBefore(w, f.firstChild); }
