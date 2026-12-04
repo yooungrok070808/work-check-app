@@ -212,6 +212,7 @@ function buildSessions(records){
   });
   function mk(name,i,o){
     var s = { name:name, inT:i?i.t:null, outT:o?o.t:null, manual:!!((i&&i.result==='수동')||(o&&o.result==='수동')) };
+    var sh=i?shiftOf(i.memo):null; if(sh) s.planEnd=sh.e;
     s.d = (i?i.t:o.t).slice(0,10);
     if(i&&o){ s.state='ok'; s.hours=Math.max(0,(kstDate(o.t)-kstDate(i.t))/3600000); }
     else if(i){ s.state = (now-kstDate(i.t).getTime())<16*3600000 ? 'ongoing':'missing'; s.hours=0; }
@@ -383,7 +384,7 @@ function aDash(){
     '<div class="tile"><div class="mu sm">누락</div><div class="n" style="color:'+(missing.length?'var(--er)':'inherit')+'">'+missing.length+'건</div><div class="mu sm s">'+(missing.length?esc(missing.map(function(s){return s.name;}).join(', ')):'없음')+'</div></div></div>'+
    '<div class="fill pad">'+
     '<div class="sec" style="margin-top:4px">오늘 근무</div>'+
-    (tdS.length?tdS.map(function(s){var on=s.state==='ongoing';return '<div class="li"'+(on?' style="background:#E3F6EA;border:1.5px solid #1E9E5A;border-radius:12px;padding-left:10px;padding-right:10px;margin-bottom:6px"':'')+'><div><div class="b"'+(on?' style="color:#14753F"':'')+'>'+(on?'● ':'')+esc(s.name)+'</div><div class="mu sm">'+hhmm(s.inT)+' ~ '+(s.outT?hhmm(s.outT):'--:--')+'</div></div>'+chipFor(s)+'</div>';}).join(''):'<div class="mu sm" style="padding:6px 0">아직 출근 기록이 없습니다.</div>')+
+    (tdS.length?tdS.map(function(s){var on=s.state==='ongoing';return '<div class="li"'+(on?' style="background:#E3F6EA;border:1.5px solid #1E9E5A;border-radius:12px;padding-left:10px;padding-right:10px;margin-bottom:6px"':'')+'><div><div class="b"'+(on?' style="color:#14753F"':'')+'>'+(on?'● ':'')+esc(s.name)+'</div><div class="mu sm">'+hhmm(s.inT)+' ~ '+(s.outT?hhmm(s.outT):(s.planEnd?s.planEnd+' 퇴근 예정':'--:--'))+'</div></div>'+chipFor(s)+'</div>';}).join(''):'<div class="mu sm" style="padding:6px 0">아직 출근 기록이 없습니다.</div>')+
     '<div class="sec">이번 달 근무시간</div>'+
     (names.length?names.map(function(n){return '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between"><span class="b">'+esc(n)+'</span><span>'+fh(tot[n])+'</span></div><div class="bar"><i style="width:'+Math.max(4,tot[n]/mx*100)+'%"></i></div></div>';}).join(''):'<div class="mu sm" style="padding:6px 0">집계할 기록이 없습니다.</div>')+
     '<div class="sec">최근 위치 거부</div>'+
