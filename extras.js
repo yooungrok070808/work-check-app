@@ -30,7 +30,7 @@
       '.xst.ok{background:var(--ok-l);color:#136B3E}.xst.no{background:var(--er-l);color:#b42318}.xst.gr{background:#F3EEDF;color:var(--mu)}' +
       '.xbtn{border:0;border-radius:12px;padding:10px 14px;font-weight:800;background:var(--pri);color:var(--ink);cursor:pointer;font:inherit;font-weight:800}' +
       '.xbtn.gh{background:#F3EEDF}.xbtn.er{background:var(--er-l);color:#b42318}.xbtn[disabled]{opacity:.55}' +
-      '.xbtns{display:flex;gap:8px;margin-top:8px}.xbtns>*{flex:1}.xp .xb{margin:0 0 10px}.xp{padding-top:4px}.xsum .n{font-size:32px}.xw{padding-bottom:20px}.punch{flex-shrink:0}@media (max-height:720px){.xb.ins{display:none}.xb{padding:8px 12px}}';
+      '.xbtns{display:flex;gap:8px;margin-top:8px}.xbtns>*{flex:1}.xp .xb{margin:0 0 10px}.xp{padding-top:4px}.xsum .n{font-size:32px}.nav button{flex:1 1 0;min-width:0;padding-left:0;padding-right:0}.xw{padding-bottom:20px}.punch{flex-shrink:0}@media (max-height:720px){.xb.ins{display:none}.xb{padding:8px 12px}}';
     document.head.appendChild(s);
   }
 
@@ -71,7 +71,8 @@
   function tabs(items) {
     if (!X.ok) return items;
     var out = items.slice(), t = ['swap', '교대', '🔄'];
-    if (isAdmin()) out.splice(out.length - 1, 0, t); else out.splice(out.length - 1, 0, t);
+    out.splice(out.length - 1, 0, t);
+    if (isAdmin()) out.splice(out.length - 1, 0, ['pay', '급여', '💰']);
     return out;
   }
 
@@ -166,6 +167,25 @@
     h += list.length ? list.map(swapCard).join('') : '<div class="mu" style="text-align:center;padding:30px 0">교대 요청이 없어요.</div>';
     return h + '</div>';
   }
+  function viewPay() {
+    var rows = (X.d && X.d.rates) || [], tot = 0, wdh = 0, weh = 0, unset = [];
+    var cur = W.today().slice(0, 7), mo = Number(S.month.slice(5, 7));
+    var list = rows.filter(function (r) { return r.pay; }).sort(function (a, b) { return b.pay.total - a.pay.total; });
+    rows.forEach(function (r) { if (!r.pay) unset.push(r.name); });
+    list.forEach(function (r) { tot += r.pay.total; wdh += r.pay.wdH; weh += r.pay.weH; });
+    var h = '<div class="head"><h1>급여</h1><div class="mn"><button data-act="month" data-d="-1">‹</button><span>' + mo + '월</span><button data-act="month" data-d="1" ' + (S.month >= cur ? 'disabled' : '') + '>›</button></div></div><div class="fill pad">' +
+      '<div class="xsum"><div class="s">' + mo + '월 직원 예상 급여 합계</div><div class="n">' + won(tot) + '</div><div class="s">직원 ' + list.length + '명 · 평일 ' + hh(wdh) + ' · 주말 ' + hh(weh) + '</div></div>';
+    h += list.map(function (r) {
+      var p = r.pay;
+      return '<div class="xc"><div style="display:flex;justify-content:space-between;align-items:center"><span class="b">' + esc(r.name) + '</span><span class="b">' + won(p.total) + '</span></div>' +
+        '<div class="xrow mu sm"><span>평일 ' + hh(p.wdH) + ' × ' + won(p.wd) + '</span><span>' + won(p.wdPay) + '</span></div>' +
+        '<div class="xrow mu sm"><span>주말 ' + hh(p.weH) + ' × ' + won(p.we) + '</span><span>' + won(p.wePay) + '</span></div>' +
+        (p.juhuWeeks ? '<div class="xrow mu sm"><span>주휴수당 (' + p.juhuWeeks + '주)</span><span>' + won(p.juhuPay) + '</span></div>' : '') + '</div>';
+    }).join('');
+    if (unset.length) h += '<div class="xc"><div class="b">시급 미설정</div><div class="mu sm" style="margin-top:3px">' + unset.map(esc).join(', ') + ' · 설정 탭에서 시급을 입력해 주세요.</div></div>';
+    if (!rows.length) h += '<div class="mu" style="text-align:center;padding:30px 0">등록된 직원이 없어요.</div>';
+    return h + '<div class="mu sm" style="padding:2px 2px 12px">세금·4대보험 반영 전 금액이고, 퇴근까지 끝난 기록만 계산해요.</div></div>';
+  }
   function sheetHtml() {
     if (X.sheet !== 'swap') return '';
     var t = W.today();
@@ -187,7 +207,7 @@
         html = noticeHtml() + inst;
         anchor = app.querySelector('.hbar') || app.querySelector('.head'); mode = 'after';
       } else if (!ad && tab === 'records') {
-        html = noticeHtml() + payHtml() + '<button class="xbtn gh" style="width:100%;margin:0 0 10px;padding:13px" data-x="snew">근무 교대 요청하기</button>'; var f = app.querySelector('.fill'); if (f) { var w = document.createElement('div'); w.className = 'pad xp'; w.innerHTML = html; f.insertBefore(w, f.firstChild); }
+        html = noticeHtml() + '<button class="xbtn gh" style="width:100%;margin:0 0 10px;padding:13px" data-x="snew">근무 교대 요청하기</button>'; var f = app.querySelector('.fill'); if (f) { var w = document.createElement('div'); w.className = 'pad xp'; w.innerHTML = html; f.insertBefore(w, f.firstChild); }
         html = null;
       } else if (ad && tab === 'set') {
         var f2 = app.querySelector('.fill'); if (f2) { var w2 = document.createElement('div'); w2.innerHTML = adminSetHtml(); f2.appendChild(w2); }
@@ -225,6 +245,6 @@
   });
 
   css();
-  window.WCX = { load: load, after: after, tabs: tabs, viewSwap: viewSwap, busy: busy, ok: function () { return X.ok; } };
+  window.WCX = { load: load, after: after, tabs: tabs, viewSwap: viewSwap, viewPay: viewPay, busy: busy, ok: function () { return X.ok; } };
   if (S.user) load();
 })();
