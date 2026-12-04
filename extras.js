@@ -1,4 +1,4 @@
-/* 추가 기능: 공지 / 예상 급여 / 교대 요청 / 홈 화면 설치 안내
+/* 추가 기능: 공지 / 예상 급여 / 대타 요청 / 홈 화면 설치 안내
    서버(Apps Script)가 아직 업데이트되지 않았으면 조용히 숨겨집니다(설치 안내만 표시). */
 (function () {
   var W = window.WC; if (!W) return;
@@ -70,11 +70,24 @@
   /* ---------- 탭 ---------- */
   function tabs(items) {
     if (!X.ok) return items;
-    var out = items.slice(), t = ['swap', '교대', '🔄'];
+    var n = alarmN(), out = items.slice(), t = ['swap', '대타' + (n ? ' (' + n + ')' : ''), n ? '🔔' : '🔄'];
     out.splice(out.length - 1, 0, t);
     out.splice(out.length - 1, 0, ['pay', '급여', '💰']);
     if (!isAdmin()) out.splice(out.length - 1, 0, ['sug', '건의', '💬']);
     return out;
+  }
+
+  function alarmN() {
+    var l = (X.d && X.d.swaps) || [];
+    if (isAdmin()) return l.filter(function (s) { return s.status === '승인 대기' || s.status === '대타 모집중'; }).length;
+    var me = S.user && S.user.name;
+    return l.filter(function (s) { return s.status === '대타 모집중' && s.who !== me; }).length;
+  }
+  function alarmHtml() {
+    var n = alarmN(); if (!n) return '';
+    var w = isAdmin() ? ((X.d.swaps || []).filter(function (s) { return s.status === '승인 대기'; }).length) : 0;
+    var t = isAdmin() ? ('대타 요청 ' + n + '건' + (w ? ' · 확인 필요 ' + w + '건' : '')) : ('대타를 구하는 요청 ' + n + '건');
+    return '<button class="xb nt" style="width:100%;text-align:left;border:0;cursor:pointer;display:block" data-act="tab" data-tab="swap"><div class="t"><span>🔔 ' + t + '</span></div><div class="mu sm" style="margin-top:3px">눌러서 확인하기</div></button>';
   }
 
   /* ---------- 조각 ---------- */
@@ -145,18 +158,18 @@
     return h;
   }
 
-  /* ---------- 교대 화면 ---------- */
+  /* ---------- 대타 화면 ---------- */
   function stChip(s) {
     var c = s === '승인' ? 'ok' : (s === '반려' ? 'no' : (s === '취소' ? 'gr' : ''));
-    return '<span class="xst ' + c + '">' + esc(s) + '</span>';
+    var lb = s === '승인 대기' ? '확인 대기' : (s === '승인' ? '확인 완료' : s);
+    return '<span class="xst ' + c + '">' + esc(lb) + '</span>';
   }
   function swapCard(s) {
     var me = S.user.name, ad = isAdmin(), b = '';
     var who = esc(s.who) + (s.sub ? ' → ' + esc(s.sub) + ' 수락' : '');
     if (s.status === '대타 모집중' && s.who !== me && !ad) b = '<div class="xbtns"><button class="xbtn" data-x="sacc" data-id="' + s.id + '">내가 대신할게요</button></div>';
     if ((s.status === '대타 모집중' || s.status === '승인 대기') && s.who === me) b = '<div class="xbtns"><button class="xbtn gh" data-x="scan" data-id="' + s.id + '">요청 취소</button></div>';
-    if (s.status === '대타 모집중' && ad) b = '<div class="xbtns"><button class="xbtn er" data-x="sno" data-id="' + s.id + '">요청 반려</button></div>';
-    if (s.status === '승인 대기' && ad) b = '<div class="xbtns"><button class="xbtn" data-x="sok" data-id="' + s.id + '">승인</button><button class="xbtn er" data-x="sno" data-id="' + s.id + '">반려</button></div>';
+    if (s.status === '승인 대기' && ad) b = '<div class="xbtns"><button class="xbtn" data-x="sok" data-id="' + s.id + '">확인</button></div>';
     var note = s.status === '승인 대기' ? '<span class="mu sm">사장님 확인 중</span>' : (s.by ? '<span class="mu sm">' + esc(s.by) + ' 처리</span>' : '');
     return '<div class="xc"><div class="b">' + dl(s.date) + ' ' + esc(s.time) + '</div><div class="mu sm" style="margin:2px 0 6px">' + who + (s.reason ? ' · ' + esc(s.reason) : '') + '</div>' +
       '<div style="display:flex;justify-content:space-between;align-items:center">' + stChip(s.status) + note + '</div>' + b + '</div>';
@@ -164,11 +177,11 @@
   function viewSwap() {
     var list = (X.d && X.d.swaps) || [], ad = isAdmin();
     var wait = list.filter(function (s) { return s.status === '승인 대기'; });
-    var h = '<div class="head"><h1>교대 요청</h1></div><div class="fill pad">';
-    if (!ad) h += '<button class="xbtn" style="width:100%;margin-bottom:10px;padding:13px" data-x="snew">+ 근무 교대 요청하기</button>';
-    else h += '<div class="mu sm" style="margin-bottom:8px">직원이 대타를 구해 수락이 되면 "승인 대기"로 올라와요. 승인하면 대타 직원의 근무시간으로 기록(수동)이 자동 추가돼요. 대타가 따로 출근 체크를 하면 중복되니 안내해 주세요.</div>' +
-      (wait.length ? '<div class="b" style="margin-bottom:6px">승인 대기 ' + wait.length + '건</div>' : '');
-    h += list.length ? list.map(swapCard).join('') : '<div class="mu" style="text-align:center;padding:30px 0">교대 요청이 없어요.</div>';
+    var h = '<div class="head"><h1>대타 요청</h1></div><div class="fill pad">';
+    if (!ad) h += '<button class="xbtn" style="width:100%;margin-bottom:10px;padding:13px" data-x="snew">+ 대타 요청하기</button>';
+    else h += '<div class="mu sm" style="margin-bottom:8px">직원이 대타를 구해 수락이 되면 "확인 대기"로 올라와요. 확인을 누르면 대타 직원의 근무시간으로 기록(수동)이 자동 추가돼요. 대타가 따로 출근 체크를 하면 중복되니 안내해 주세요.</div>' +
+      (wait.length ? '<div class="b" style="margin-bottom:6px">확인 대기 ' + wait.length + '건</div>' : '');
+    h += list.length ? list.map(swapCard).join('') : '<div class="mu" style="text-align:center;padding:30px 0">대타 요청이 없어요.</div>';
     return h + '</div>';
   }
   function viewSug() {
@@ -201,7 +214,7 @@
   function sheetHtml() {
     if (X.sheet !== 'swap') return '';
     var t = W.today();
-    return '<div class="bg" data-x="sclose"></div><div class="sheet xs"><div class="grab"></div><h2>근무 교대 요청</h2>' +
+    return '<div class="bg" data-x="sclose"></div><div class="sheet xs"><div class="grab"></div><h2>대타 요청</h2>' +
       '<div class="xl">바꾸고 싶은 날짜</div><input type="date" id="xs-d" min="' + t + '" value="' + t + '">' +
       '<div class="xg"><div><div class="xl">시작</div><input type="time" id="xs-s" value="10:00"></div><div><div class="xl">종료</div><input type="time" id="xs-e" value="18:00"></div></div>' +
       '<div class="xl">사유(선택)</div><input type="text" id="xs-r" maxlength="100" placeholder="예: 가족 행사">' +
@@ -216,10 +229,10 @@
     var inst = (tab === 'home' || (ad && tab === 'dash')) ? installHtml() : '';
     if (X.ok && X.d) {
       if (tab === 'home' || (ad && tab === 'dash')) {
-        html = noticeHtml() + inst;
+        html = alarmHtml() + noticeHtml() + inst;
         anchor = app.querySelector('.hbar') || app.querySelector('.head'); mode = 'after';
       } else if (!ad && tab === 'records') {
-        html = noticeHtml() + '<button class="xbtn gh" style="width:100%;margin:0 0 10px;padding:13px" data-x="snew">근무 교대 요청하기</button>'; var f = app.querySelector('.fill'); if (f) { var w = document.createElement('div'); w.className = 'pad xp'; w.innerHTML = html; f.insertBefore(w, f.firstChild); }
+        html = noticeHtml() + '<button class="xbtn gh" style="width:100%;margin:0 0 10px;padding:13px" data-x="snew">대타 요청하기</button>'; var f = app.querySelector('.fill'); if (f) { var w = document.createElement('div'); w.className = 'pad xp'; w.innerHTML = html; f.insertBefore(w, f.firstChild); }
         html = null;
       } else if (ad && tab === 'set') {
         var f2 = app.querySelector('.fill'); if (f2) { var w2 = document.createElement('div'); w2.innerHTML = adminSetHtml(); f2.appendChild(w2); }
@@ -245,10 +258,10 @@
       if (!v('xs-d') || !s || !e2) return W.toast('날짜와 시간을 입력해 주세요.');
       return act('swapNew', { date: v('xs-d'), time: s + '~' + e2, reason: v('xs-r') }, '요청을 올렸어요.');
     }
-    if (a === 'sacc') { if (confirm('이 근무를 대신 하시겠어요?')) act('swapAccept', { id: Number(id) }, '수락했어요. 사장님 승인을 기다려요.'); return; }
+    if (a === 'sacc') { if (confirm('이 근무를 대신 하시겠어요?')) act('swapAccept', { id: Number(id) }, '수락했어요. 사장님 확인을 기다려요.'); return; }
     if (a === 'scan') { if (confirm('요청을 취소할까요?')) act('swapCancel', { id: Number(id) }, '취소했어요.'); return; }
-    if (a === 'sok') { if (confirm('이 교대를 승인할까요?')) act('swapDecide', { id: Number(id), approve: true }, '승인했어요.'); return; }
-    if (a === 'sno') { if (confirm('이 교대를 반려할까요?')) act('swapDecide', { id: Number(id), approve: false }, '반려했어요.'); return; }
+    if (a === 'sok') { if (confirm('이 대타를 확인할까요?')) act('swapDecide', { id: Number(id), approve: true }, '확인했어요.'); return; }
+    if (a === 'sno') { if (confirm('이 대타를 반려할까요?')) act('swapDecide', { id: Number(id), approve: false }, '반려했어요.'); return; }
     if (a === 'nsave') { if (!v('xn-t')) return W.toast('제목을 입력해 주세요.'); return act('noticeSave', { title: v('xn-t'), body: v('xn-b'), until: v('xn-u') }, '공지를 올렸어요.'); }
     if (a === 'nhide') { if (confirm('공지를 내릴까요?')) act('noticeHide', { id: Number(id) }, '내렸어요.'); return; }
     if (a === 'rsave') {

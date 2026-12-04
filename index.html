@@ -408,9 +408,10 @@ function aSheet(){
   var nowT=kstStr(new Date(nowMs()));
   return '<div class="bg" data-act="sheetclose"></div><div class="sheet"><h2>누락된 기록 추가</h2><div class="mu sm" style="margin-bottom:6px">추가한 기록은 "수동"으로 표시됩니다.</div>'+
     '<div class="g2"><div><label>직원</label><select id="fa-n">'+S.staff.filter(function(x){return x.role!=='admin';}).map(function(x){return '<option>'+esc(x.name)+'</option>';}).join('')+'</select></div>'+
-    '<div><label>구분</label><select id="fa-t"><option>출근</option><option>퇴근</option></select></div>'+
-    '<div><label>날짜</label><input type="date" id="fa-d" value="'+nowT.slice(0,10)+'"></div>'+
-    '<div><label>시간</label><input type="time" id="fa-h" value="'+nowT.slice(11,16)+'"></div></div>'+
+    '<div><label>구분</label><select id="fa-t" onchange="faT()"><option>출근+퇴근</option><option>출근</option><option>퇴근</option></select></div>'+
+    '<div><label>날짜</label><input type="date" id="fa-d" value="'+nowT.slice(0,10)+'"></div><div></div>'+
+    '<div id="fa-iw"><label>출근 시간</label><input type="time" id="fa-i" value="09:00"></div>'+
+    '<div id="fa-ow"><label>퇴근 시간</label><input type="time" id="fa-o" value="'+nowT.slice(11,16)+'"></div></div>'+
     '<div class="g2" style="margin-top:14px"><button class="btn gh" data-act="sheetclose">취소</button><button class="btn" data-act="adminadd">추가</button></div></div>';
 }
 function aSet(){
@@ -534,11 +535,13 @@ async function doAddStaff(){
     await loadState(); S.addingStaff=false; render();
   }catch(e){ S.addingStaff=false; var b2=$('nsmsg'); if(b2) b2.innerHTML='<div class="msg er">'+esc(e.message||'추가하지 못했습니다.')+'</div>'; }
 }
+function faT(){ var t=$('fa-t').value; $('fa-iw').style.display=t==='퇴근'?'none':''; $('fa-ow').style.display=t==='출근'?'none':''; }
 async function doAdminAdd(){
-  var n=$('fa-n').value,t=$('fa-t').value,d=$('fa-d').value,h=$('fa-h').value;
-  if(!d||!h) return toast('날짜와 시간을 입력해 주세요.');
-  var r=await api('adminAdd',{target:n,type:t,datetime:d+' '+h});
-  if(!r.ok) return toast(r.error);
+  var n=$('fa-n').value,t=$('fa-t').value,d=$('fa-d').value,hi=$('fa-i').value,ho=$('fa-o').value;
+  var list=[]; if(t!=='퇴근') list.push(['출근',hi]); if(t!=='출근') list.push(['퇴근',ho]);
+  if(!d||list.some(function(x){return !x[1];})) return toast('날짜와 시간을 입력해 주세요.');
+  if(list.length===2 && ho<=hi) return toast('퇴근 시간이 출근 시간보다 늦어야 합니다.');
+  for(var k=0;k<list.length;k++){ var r=await api('adminAdd',{target:n,type:list[k][0],datetime:d+' '+list[k][1]}); if(!r.ok) return toast(list[k][0]+': '+r.error); }
   S.sheet=false; toast('기록을 추가했습니다.'); await loadState(); render();
 }
 
