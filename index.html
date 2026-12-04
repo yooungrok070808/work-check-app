@@ -205,6 +205,7 @@ async function loadState(){
   if(!r.ok) throw new Error(r.error||'불러오지 못했습니다.');
   S.records=r.records||[]; S.staff=r.staff||[]; S.last=r.last||null; S.cfg=r.config;
   S.skew = kstDate(r.now).getTime()-Date.now();
+  if(window.WCX) WCX.load();
 }
 function getPosition(){
   return new Promise(function(res,rej){
@@ -305,16 +306,18 @@ function shiftSheetHtml(){
 }
 var STABS=[['home','홈','🏠'],['records','기록','🗓'],['me','내 정보','👤']];
 function viewStaffApp(){
-  if(['home','records','me'].indexOf(S.tab)<0) S.tab='home';
-  return (S.tab==='records'?viewRecords(): S.tab==='me'?viewMe(): viewHome())+navBar(STABS)+(S.shiftSheet?shiftSheetHtml():'');
+  if(['home','records','me','swap'].indexOf(S.tab)<0) S.tab='home';
+  if(S.tab==='swap'&&!(window.WCX&&WCX.ok())) S.tab='home';
+  return (S.tab==='swap'?WCX.viewSwap(): S.tab==='records'?viewRecords(): S.tab==='me'?viewMe(): viewHome())+navBar(window.WCX?WCX.tabs(STABS):STABS)+(S.shiftSheet?shiftSheetHtml():'');
 }
 
 /* 관리자 */
 var ATABS=[['dash','현황','📊'],['mine','출근','⏱'],['month','월간','🗓'],['log','기록','📋'],['set','설정','⚙️']];
 function viewAdminApp(){
-  if(['dash','mine','month','log','set'].indexOf(S.tab)<0) S.tab='dash';
-  var body = S.tab==='dash'?aDash(): S.tab==='mine'?viewHome(): S.tab==='month'?aMonth(): S.tab==='log'?aLog(): aSet();
-  return body+navBar(ATABS)+(S.sheet?aSheet():'')+(S.shiftSheet?shiftSheetHtml():'');
+  if(['dash','mine','month','log','set','swap'].indexOf(S.tab)<0) S.tab='dash';
+  if(S.tab==='swap'&&!(window.WCX&&WCX.ok())) S.tab='dash';
+  var body = S.tab==='swap'?WCX.viewSwap(): S.tab==='dash'?aDash(): S.tab==='mine'?viewHome(): S.tab==='month'?aMonth(): S.tab==='log'?aLog(): aSet();
+  return body+navBar(window.WCX?WCX.tabs(ATABS):ATABS)+(S.sheet?aSheet():'')+(S.shiftSheet?shiftSheetHtml():'');
 }
 function aDash(){
   var ss=monthSessions(), td=today();
@@ -436,7 +439,10 @@ function render(){
   $('app').innerHTML = h;
   S._sk = key;
   var f2=document.querySelector('.fill'), p=S.sc[key]; if(f2&&p){ f2.scrollTop=p.t; f2.scrollLeft=p.l; }
+  if(window.WCX) WCX.after();
 }
+window.WC={S:S,api:api,render:render,esc:esc,toast:toast,today:today};
+(function(){ var x=document.createElement('script'); x.src='extras.js'; document.head.appendChild(x); })();
 function resetScroll(){ S.sc={}; S._sk=null; }
 document.addEventListener('click', async function(ev){
   var el = ev.target.closest('[data-act]'); if(!el) return;
@@ -589,7 +595,7 @@ if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){ navigato
 var refreshing=false;
 function sig(){ return JSON.stringify([S.records,S.last,S.cfg,S.staff]); }
 async function autoRefresh(){
-  if(refreshing||!S.user||S.busy||S.sheet||S.shiftSheet||document.hidden) return;
+  if(refreshing||!S.user||S.busy||S.sheet||S.shiftSheet||document.hidden||(window.WCX&&WCX.busy())) return;
   if(S.user.role==='admin' && S.tab==='set') return; // 설정 화면은 건드리지 않음
   var ae=document.activeElement; if(ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;
   refreshing=true;
