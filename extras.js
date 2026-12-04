@@ -30,7 +30,7 @@
       '.xst.ok{background:var(--ok-l);color:#136B3E}.xst.no{background:var(--er-l);color:#b42318}.xst.gr{background:#F3EEDF;color:var(--mu)}' +
       '.xbtn{border:0;border-radius:12px;padding:10px 14px;font-weight:800;background:var(--pri);color:var(--ink);cursor:pointer;font:inherit;font-weight:800}' +
       '.xbtn.gh{background:#F3EEDF}.xbtn.er{background:var(--er-l);color:#b42318}.xbtn[disabled]{opacity:.55}' +
-      '.xbtns{display:flex;gap:8px;margin-top:8px}.xbtns>*{flex:1}.xw{padding-bottom:20px}.punch{flex-shrink:0}@media (max-height:720px){.xb.ins{display:none}.xb{padding:8px 12px}}';
+      '.xbtns{display:flex;gap:8px;margin-top:8px}.xbtns>*{flex:1}.xp .xb{margin:0 0 10px}.xp{padding-top:4px}.xsum .n{font-size:32px}.xw{padding-bottom:20px}.punch{flex-shrink:0}@media (max-height:720px){.xb.ins{display:none}.xb{padding:8px 12px}}';
     document.head.appendChild(s);
   }
 
@@ -100,7 +100,7 @@
     var p = X.d && X.d.pay;
     if (!p) return '<div class="xc"><div class="b">💰 예상 급여</div><div class="mu sm" style="margin-top:3px">아직 시급이 설정되지 않았어요. 사장님이 시급을 입력하면 여기에 이번 달 예상 급여가 나와요.</div></div>';
     var mo = Number(S.month.slice(5, 7));
-    return '<div class="xsum"><div class="s">' + mo + '월 예상 급여</div><div class="n">' + won(p.total) + '</div><div class="s">실제 지급액과 다를 수 있어요 · 세금 등은 반영 전</div></div>' +
+    return '<div class="xsum"><div class="s">' + (S.month === W.today().slice(0, 7) ? '이번 달' : mo + '월') + ' 예상 급여</div><div class="n">' + won(p.total) + '</div><div class="s">' + Number(W.today().slice(5, 7)) + '/' + Number(W.today().slice(8, 10)) + ' 기준 · 실제 지급액과 다를 수 있어요</div></div>' +
       '<div class="xc"><div class="xrow"><span>평일 ' + hh(p.wdH) + ' × ' + won(p.wd) + '</span><b>' + won(p.wdPay) + '</b></div>' +
       '<div class="xrow"><span>주말 ' + hh(p.weH) + ' × ' + won(p.we) + '</span><b>' + won(p.wePay) + '</b></div>' +
       (p.juhuWeeks ? '<div class="xrow"><span>주휴수당 (' + p.juhuWeeks + '주)</span><b>' + won(p.juhuPay) + '</b></div>' : '') + '</div>';
@@ -150,6 +150,7 @@
     var who = esc(s.who) + (s.sub ? ' → ' + esc(s.sub) + ' 수락' : '');
     if (s.status === '대타 모집중' && s.who !== me && !ad) b = '<div class="xbtns"><button class="xbtn" data-x="sacc" data-id="' + s.id + '">내가 대신할게요</button></div>';
     if ((s.status === '대타 모집중' || s.status === '승인 대기') && s.who === me) b = '<div class="xbtns"><button class="xbtn gh" data-x="scan" data-id="' + s.id + '">요청 취소</button></div>';
+    if (s.status === '대타 모집중' && ad) b = '<div class="xbtns"><button class="xbtn er" data-x="sno" data-id="' + s.id + '">요청 반려</button></div>';
     if (s.status === '승인 대기' && ad) b = '<div class="xbtns"><button class="xbtn" data-x="sok" data-id="' + s.id + '">승인</button><button class="xbtn er" data-x="sno" data-id="' + s.id + '">반려</button></div>';
     var note = s.status === '승인 대기' ? '<span class="mu sm">사장님 확인 중</span>' : (s.by ? '<span class="mu sm">' + esc(s.by) + ' 처리</span>' : '');
     return '<div class="xc"><div class="b">' + dl(s.date) + ' ' + esc(s.time) + '</div><div class="mu sm" style="margin:2px 0 6px">' + who + (s.reason ? ' · ' + esc(s.reason) : '') + '</div>' +
@@ -186,7 +187,7 @@
         html = noticeHtml() + inst;
         anchor = app.querySelector('.hbar') || app.querySelector('.head'); mode = 'after';
       } else if (!ad && tab === 'records') {
-        html = payHtml(); var f = app.querySelector('.fill'); if (f) { var w = document.createElement('div'); w.className = 'pad'; w.style.paddingBottom = '0'; w.innerHTML = html; f.insertBefore(w, f.firstChild); }
+        html = noticeHtml() + payHtml() + '<button class="xbtn gh" style="width:100%;margin:0 0 10px;padding:13px" data-x="snew">근무 교대 요청하기</button>'; var f = app.querySelector('.fill'); if (f) { var w = document.createElement('div'); w.className = 'pad xp'; w.innerHTML = html; f.insertBefore(w, f.firstChild); }
         html = null;
       } else if (ad && tab === 'set') {
         var f2 = app.querySelector('.fill'); if (f2) { var w2 = document.createElement('div'); w2.innerHTML = adminSetHtml(); f2.appendChild(w2); }
