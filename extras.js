@@ -241,8 +241,12 @@
           var w2 = document.createElement('div'); w2.innerHTML = adminSetHtml(); f2.appendChild(w2);
           var sug = [].slice.call(w2.querySelectorAll('.xc')).filter(function (c) { return c.textContent.indexOf('💬 건의사항') >= 0; })[0];
           if (sug) { sug.style.marginTop = '0'; sug.style.marginBottom = '10px'; f2.insertBefore(sug, f2.firstChild); }
+          var nt = [].slice.call(w2.querySelectorAll('.xc')).filter(function (c) { return c.textContent.indexOf('📢 공지') === 0; })[0];
+          if (nt) { nt.style.marginTop = '0'; nt.style.marginBottom = '10px'; f2.insertBefore(nt, f2.firstChild); }
           var lb = f2.querySelector('[data-act="setloc"]'), loc = lb && lb.closest('.card');
-          if (loc) { loc.style.marginTop = '10px'; loc.style.marginBottom = '10px'; var lo = [].slice.call(f2.children).filter(function (c) { return c.textContent.indexOf('로그인:') === 0; })[0]; if (lo) f2.insertBefore(loc, lo); else f2.appendChild(loc); }
+          if (loc) { loc.style.marginTop = '10px'; loc.style.marginBottom = '10px'; f2.appendChild(loc); }
+          var lo = [].slice.call(f2.children).filter(function (c) { return c.textContent.indexOf('로그인:') === 0; })[0], ob = f2.querySelector('[data-act="logout"]');
+          if (lo) f2.appendChild(lo); if (ob) f2.appendChild(ob);
         }
       }
     } else if (inst) { html = inst; anchor = app.querySelector('.hbar') || app.querySelector('.head'); mode = 'after'; }
