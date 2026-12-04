@@ -415,14 +415,14 @@ function aSheet(){
     '<div class="g2" style="margin-top:14px"><button class="btn gh" data-act="sheetclose">취소</button><button class="btn" data-act="adminadd">추가</button></div></div>';
 }
 function aSet(){
-  var c=S.cfg||{};
+  var c=S.cfg||{}, wk={}; try{ monthSessions().forEach(function(s){ if(s.state==='ongoing') wk[s.name]=1; }); }catch(e){}
   return (DEMO?demoBar():'')+'<div class="head"><h1>설정</h1></div><div class="fill pad">'+
    '<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><div class="b">'+esc(c.storeName||'')+'</div><div class="mu sm">'+esc(c.address||'')+'</div></div>'+(c.hasLocation?'<span class="chip ok">위치 설정됨</span>':'<span class="chip er">위치 미설정</span>')+'</div>'+
    '<div class="mu sm" style="margin-top:8px">허용 반경 <b>'+(c.radius||100)+'m</b> · 최대 위치 오차 '+(c.maxAcc||100)+'m</div>'+
    '<button class="btn full" style="margin-top:12px" data-act="setloc" '+(S.busy?'disabled':'')+'>'+(S.busy?'위치 확인 중…':'지금 이 위치를 매장 위치로 설정')+'</button>'+
    '<div class="mu sm" style="margin-top:8px"><b>매장 안(가게 중앙 근처)에서 눌러 주세요.</b></div><div id="pmsg" style="margin-top:8px">'+(S.msg?'<div class="msg '+S.msg.k+'">'+esc(S.msg.t)+'</div>':'')+'</div></div>'+
-   '<div class="card" style="margin-top:10px"><div class="b">직원 ('+S.staff.length+'명)</div><div class="mu sm" style="margin-bottom:6px">PIN 변경·퇴사 처리는 구글 시트 "직원" 탭에서 합니다.</div>'+
-   S.staff.map(function(x){return '<span class="chip '+(x.role==='admin'?'':'gr')+'" style="margin:3px 4px 3px 0">'+esc(x.name)+(x.role==='admin'?' · 관리자':'')+'</span>';}).join('')+'</div>'+
+   '<div class="card" style="margin-top:10px"><div class="b">직원 ('+S.staff.length+'명)</div><div class="mu sm" style="margin-bottom:6px">초록색은 지금 근무 중 · PIN 변경·퇴사 처리는 구글 시트 "직원" 탭에서 합니다.</div>'+
+   S.staff.map(function(x){var on=wk[x.name];return '<span class="chip '+(on?'ok':(x.role==='admin'?'':'gr'))+'" style="margin:3px 4px 3px 0'+(on?';background:#1E9E5A;color:#fff':'')+'">'+(on?'● ':'')+esc(x.name)+(x.role==='admin'?' · 관리자':'')+'</span>';}).join('')+'</div>'+
    '<div class="card" style="margin-top:10px"><div class="b">새 직원 추가</div><div class="mu sm" style="margin-top:2px">이름만 넣으면 로그인 계정, PIN, 개인 시트, 전체 보기 연결까지 자동으로 만듭니다.</div>'+
    '<label for="ns-n">이름</label><input id="ns-n" placeholder="예: 홍길동" autocomplete="off">'+
    '<label for="ns-p">PIN (비우면 자동 생성)</label><input id="ns-p" inputmode="numeric" maxlength="4" placeholder="자동" autocomplete="off">'+
