@@ -85,7 +85,7 @@
       var bu = 'data:image/svg+xml,' + encodeURIComponent(b);
       s.textContent += 'body:not(.tlogin) .ttop{position:fixed;left:0;right:0;max-width:520px;margin:0 auto;top:0;height:calc(var(--st) + 26px);pointer-events:none;z-index:29;' +
         'background:url("' + bu + '") repeat-x 0 calc(var(--st) - 18px)/' + bw + 'px ' + bh + 'px,repeating-linear-gradient(-45deg,rgba(217,45,32,.07) 0 10px,rgba(255,255,255,0) 10px 20px,rgba(47,143,91,.07) 20px 30px,rgba(255,255,255,0) 30px 40px),linear-gradient(#FFF6E3,#FBF8EF)}' +
-        'body.tlogin .ttop{display:none}body:not(.tlogin) .tdc{top:calc(var(--st) + 12px);height:38px}body:not(.tlogin) .head{padding-top:calc(var(--st) + 50px)}';
+        'body.tlogin .ttop{display:none}body:not(.tlogin) .tdc{top:calc(var(--st) + 12px);height:38px}body:not(.tlogin) .head,body:not(.tlogin) .demo{padding-top:calc(var(--st) + 50px)}body:not(.tlogin) .hbar{padding-top:calc(var(--st) + 52px)}body:not(.tlogin) .demo+.head{padding-top:12px}';
       var tt = document.createElement('div'); tt.className = 'ttop'; document.body.appendChild(tt);
     }
 
