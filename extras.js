@@ -72,7 +72,7 @@
     if (!X.ok) return items;
     var out = items.slice(), t = ['swap', '교대', '🔄'];
     out.splice(out.length - 1, 0, t);
-    if (isAdmin()) out.splice(out.length - 1, 0, ['pay', '급여', '💰']);
+    out.splice(out.length - 1, 0, ['pay', '급여', '💰']);
     return out;
   }
 
@@ -168,6 +168,11 @@
     return h + '</div>';
   }
   function viewPay() {
+    if (!isAdmin()) {
+      var mo0 = Number(S.month.slice(5, 7));
+      return '<div class="head"><h1>내 급여</h1><div class="mn"><button data-act="month" data-d="-1">‹</button><span>' + mo0 + '월</span><button data-act="month" data-d="1" ' + (S.month >= W.today().slice(0, 7) ? 'disabled' : '') + '>›</button></div></div><div class="fill pad">' +
+        (X.showPay ? payHtml() : '<div class="xc" style="text-align:center;padding:24px 14px"><div class="b" style="font-size:16px">' + mo0 + '월 예상 급여</div><div class="mu sm" style="margin:6px 0 14px">버튼을 누르면 내 예상 급여를 보여줘요.<br>세금·4대보험 반영 전 금액이에요.</div><button class="xbtn" style="width:100%;padding:13px" data-x="payshow">내 예상 급여 보기</button></div>') + '</div>';
+    }
     var rows = (X.d && X.d.rates) || [], tot = 0, wdh = 0, weh = 0, unset = [];
     var cur = W.today().slice(0, 7), mo = Number(S.month.slice(5, 7));
     var list = rows.filter(function (r) { return r.pay; }).sort(function (a, b) { return b.pay.total - a.pay.total; });
@@ -224,6 +229,7 @@
     var a = el.getAttribute('data-x'), id = el.getAttribute('data-id'), v = function (i) { var n = document.getElementById(i); return n ? n.value.trim() : ''; };
     if (a === 'instx') { try { localStorage.setItem('wcx_inst', '1'); } catch (e) {} return W.render(); }
     if (a === 'install') { var p = window.__wcxPrompt; if (p) { p.prompt(); window.__wcxPrompt = null; try { localStorage.setItem('wcx_inst', '1'); } catch (e) {} } return; }
+    if (a === 'payshow') { X.showPay = true; return W.render(); }
     if (a === 'snew') { X.sheet = 'swap'; return W.render(); }
     if (a === 'sclose') { X.sheet = null; return W.render(); }
     if (a === 'ssend') {
