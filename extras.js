@@ -10,6 +10,7 @@
     var s = document.createElement('style');
     s.textContent =
       '.xb{margin:8px 16px 0;border-radius:16px;padding:11px 13px;font-size:13.5px;line-height:1.45}' +
+      '.xw .xb.nt:not(.op):not([data-act])>div:not(.t){display:none}.xw .xb.nt{margin-top:6px;padding:9px 13px;cursor:pointer}.xw .xb.nt .t:after{content:" ›";opacity:.45}.xw .xb.nt.op .t:after{content:""}.xw{padding-bottom:6px}' +
       '.xb.nt{background:var(--pri-l);border:1px solid #F0D468}.xb.ins{background:#fff;border:1px solid var(--bd)}' +
       '.xb .t{font-weight:800;display:flex;justify-content:space-between;gap:8px;align-items:center}' +
       '.xb .x{border:0;background:none;font-size:18px;color:var(--mu);padding:0 2px;cursor:pointer}' +
@@ -30,7 +31,7 @@
       '.xst.ok{background:var(--ok-l);color:#136B3E}.xst.no{background:var(--er-l);color:#b42318}.xst.gr{background:#F3EEDF;color:var(--mu)}' +
       '.xbtn{border:0;border-radius:12px;padding:10px 14px;font-weight:800;background:var(--pri);color:var(--ink);cursor:pointer;font:inherit;font-weight:800}' +
       '.xbtn.gh{background:#F3EEDF}.xbtn.er{background:var(--er-l);color:#b42318}.xbtn[disabled]{opacity:.55}' +
-      '.xbtns{display:flex;gap:8px;margin-top:8px}.xbtns>*{flex:1}.xp .xb{margin:0 0 10px}.xp{padding-top:4px}.xsum .n{font-size:32px}.nav button{flex:1 1 0;min-width:0;padding-left:0;padding-right:0}.xw{padding-bottom:20px}.punch{flex-shrink:0}@media (max-height:720px){.xb.ins{display:none}.xb{padding:8px 12px}}';
+      '.xbtns{display:flex;gap:8px;margin-top:8px}.xbtns>*{flex:1}.xp .xb{margin:0 0 10px}.xp{padding-top:4px}.xsum .n{font-size:32px}.nav button{flex:1 1 0;min-width:0;padding-left:0;padding-right:0}.xw{padding-bottom:6px}.punch{flex-shrink:0}@media (max-height:720px){.xb.ins{display:none}.xb{padding:8px 12px}}';
     document.head.appendChild(s);
   }
 
@@ -246,6 +247,7 @@
   /* ---------- 이벤트 ---------- */
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__wcxPrompt = e; });
   document.addEventListener('click', function (ev) {
+    var nt = ev.target.closest('.xw .xb.nt'); if (nt && !nt.hasAttribute('data-act')) { nt.classList.toggle('op'); return; }
     var el = ev.target.closest('[data-x]'); if (!el) return;
     var a = el.getAttribute('data-x'), id = el.getAttribute('data-id'), v = function (i) { var n = document.getElementById(i); return n ? n.value.trim() : ''; };
     if (a === 'instx') { try { localStorage.setItem('wcx_inst', '1'); } catch (e) {} return W.render(); }
