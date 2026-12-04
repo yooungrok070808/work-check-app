@@ -1,0 +1,89 @@
+/* 기념일/계절 장식 - 화면 맨 위에 장식 띠만 얹습니다(기본 디자인은 그대로). 해당 없는 날은 아무것도 안 보임.
+   미리보기: 주소 뒤에 ?theme=christmas 처럼 붙이세요 (christmas, valentine, cherry, parents, summer, leaves, halloween) */
+(function () {
+  var W = 120, H = 44;
+  var PTS = [[20, 9], [60, 14], [100, 9]];
+  function flower(x, y, c) {
+    var s = '';
+    for (var i = 0; i < 5; i++) {
+      s += '<ellipse cx="' + x + '" cy="' + (y - 4.5) + '" rx="3" ry="4.6" fill="' + c + '" transform="rotate(' + i * 72 + ' ' + x + ' ' + y + ')"/>';
+    }
+    return s + '<circle cx="' + x + '" cy="' + y + '" r="2" fill="#F5C542"/>';
+  }
+  var ITEMS = {
+    valentine: function (x, y, i) {
+      var c = ['#F2759B', '#E5486F', '#F7A8C0'][i];
+      return '<path d="M' + x + ' ' + (y + 13) + 'C' + (x - 11) + ' ' + (y + 5) + ' ' + (x - 6) + ' ' + (y - 2) + ' ' + x + ' ' + (y + 3) + 'C' + (x + 6) + ' ' + (y - 2) + ' ' + (x + 11) + ' ' + (y + 5) + ' ' + x + ' ' + (y + 13) + 'Z" fill="' + c + '"/>';
+    },
+    cherry: function (x, y, i) { return flower(x, y + 3, ['#F9BFD0', '#F4A6BD', '#FBD3DE'][i]); },
+    parents: function (x, y, i) { return flower(x, y + 3, ['#F28B9B', '#F7B0BB', '#E86A7E'][i]); },
+    summer: function (x, y, i) {
+      var c = ['#4FB7DD', '#FF8A65', '#FFFFFF'][i];
+      return '<path d="M' + (x - 8) + ' ' + y + 'L' + (x + 8) + ' ' + y + 'L' + x + ' ' + (y + 17) + 'Z" fill="' + c + '" stroke="#4FB7DD" stroke-width="1"/>';
+    },
+    leaves: function (x, y, i) {
+      var c = ['#E8892B', '#C9452B', '#A0522D'][i];
+      return '<g transform="rotate(' + [20, -15, 10][i] + ' ' + x + ' ' + y + ')"><ellipse cx="' + x + '" cy="' + (y + 7) + '" rx="5" ry="8.5" fill="' + c + '"/><line x1="' + x + '" y1="' + y + '" x2="' + x + '" y2="' + (y + 14) + '" stroke="#7A4210" stroke-width="1"/></g>';
+    },
+    halloween: function (x, y, i) {
+      return '<ellipse cx="' + x + '" cy="' + (y + 8) + '" rx="8" ry="6.5" fill="#F58A1F" stroke="#A8520A" stroke-width="1.2"/><rect x="' + (x - 1) + '" y="' + (y + 0.5) + '" width="2" height="3" fill="#3C7A2E"/><path d="M' + (x - 4) + ' ' + (y + 6) + 'l2 -2 2 2zM' + (x + 4) + ' ' + (y + 6) + 'l-2 -2 -2 2zM' + (x - 3) + ' ' + (y + 10) + 'q3 2 6 0' + '" fill="#2A2118" stroke="#2A2118" stroke-width="1"/>';
+    },
+    christmas: function (x, y, i) {
+      var c = ['#D92D20', '#2F8F5B', '#D92D20'][i];
+      return '<line x1="' + x + '" y1="' + (y + 2) + '" x2="' + x + '" y2="' + (y + 8) + '" stroke="#B89B3C" stroke-width="1"/><circle cx="' + x + '" cy="' + (y + 13) + '" r="5.5" fill="' + c + '"/><circle cx="' + (x - 1.8) + '" cy="' + (y + 11) + '" r="1.5" fill="#fff" opacity=".6"/>';
+    }
+  };
+  var STR = { valentine: '#E5486F', cherry: '#8B5E3C', parents: '#6B8E4E', summer: '#4FB7DD', leaves: '#8B5E3C', halloween: '#2A2118' };
+  function tile(name) {
+    var s = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">';
+    if (name === 'christmas') {
+      s += '<path d="M-6 4Q60 24 126 4" fill="none" stroke="#2F6B3F" stroke-width="8" stroke-linecap="round"/>' +
+        '<path d="M-6 4Q60 24 126 4" fill="none" stroke="#4C9A5E" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 5"/>' +
+        '<circle cx="3" cy="6" r="2.2" fill="#D92D20"/><circle cx="7" cy="9" r="2.2" fill="#D92D20"/><circle cx="117" cy="6" r="2.2" fill="#D92D20"/><circle cx="113" cy="9" r="2.2" fill="#D92D20"/>';
+    } else {
+      s += '<path d="M-6 4Q60 22 126 4" fill="none" stroke="' + STR[name] + '" stroke-width="1.6"/>';
+    }
+    for (var i = 0; i < 3; i++) s += ITEMS[name](PTS[i][0], PTS[i][1], i);
+    return s + '</svg>';
+  }
+  function pick(m, d) {
+    var v = m * 100 + d;
+    if (v >= 1201 && v <= 1226) return 'christmas';
+    if (v >= 207 && v <= 214) return 'valentine';
+    if (v >= 325 && v <= 415) return 'cherry';
+    if (v >= 501 && v <= 508) return 'parents';
+    if (v >= 715 && v <= 820) return 'summer';
+    if (v >= 1025 && v <= 1031) return 'halloween';
+    if ((v >= 1001 && v <= 1024) || (v >= 1101 && v <= 1115)) return 'leaves';
+    return '';
+  }
+  try {
+    var k = new Date(Date.now() + 9 * 3600000);
+    var q = (location.search.match(/[?&]theme=(\w+)/) || [])[1];
+    var name = q || pick(k.getUTCMonth() + 1, k.getUTCDate());
+    if (!ITEMS[name]) return;
+    var url = 'data:image/svg+xml,' + encodeURIComponent(tile(name));
+    var s = document.createElement('style');
+    s.textContent = '.tdc{position:fixed;left:0;right:0;top:0;height:' + H + 'px;pointer-events:none;z-index:30;background:url("' + url + '") repeat-x 0 0/' + W + 'px ' + H + 'px}';
+    var snow = name === 'christmas' && !(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
+    if (snow) {
+      s.textContent += '.tsn{position:fixed;left:0;right:0;top:0;height:250px;pointer-events:none;overflow:hidden;z-index:29;-webkit-mask-image:linear-gradient(#000 30%,transparent 100%);mask-image:linear-gradient(#000 30%,transparent 100%)}' +
+        '.tsn i{position:absolute;top:-10px;border-radius:50%;background:#fff;box-shadow:0 0 3px rgba(120,150,190,.45);animation:tsf linear infinite}' +
+        '@keyframes tsf{from{transform:translate(0,0)}50%{transform:translate(14px,125px)}to{transform:translate(-6px,260px)}}';
+    }
+    document.head.appendChild(s);
+    var d = document.createElement('div');
+    d.className = 'tdc';
+    document.body.appendChild(d);
+    if (snow) {
+      var w = document.createElement('div');
+      w.className = 'tsn';
+      for (var n = 0; n < 24; n++) {
+        var f = document.createElement('i'), z = 3 + Math.random() * 4;
+        f.style.cssText = 'left:' + (n * 4.2 + Math.random() * 3) % 100 + '%;width:' + z + 'px;height:' + z + 'px;opacity:' + (0.55 + Math.random() * 0.4) + ';animation-duration:' + (6 + Math.random() * 6) + 's;animation-delay:' + (-Math.random() * 10) + 's';
+        w.appendChild(f);
+      }
+      document.body.appendChild(w);
+    }
+  } catch (e) {}
+})();
