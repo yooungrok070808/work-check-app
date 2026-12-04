@@ -254,7 +254,6 @@
     if (X.ok && X.d) {
       if (tab === 'home' || (ad && tab === 'dash')) {
         html = alarmHtml() + noticeHtml() + inst;
-        html += kingHtml();
         anchor = app.querySelector('.hbar') || app.querySelector('.head'); mode = 'after';
       } else if (!ad && tab === 'records') {
         html = noticeHtml() + '<button class="xbtn gh" style="width:100%;margin:0 0 10px;padding:13px" data-x="snew">대타 요청하기</button>'; var f = app.querySelector('.fill'); if (f) { var w = document.createElement('div'); w.className = 'pad xp'; w.innerHTML = html; f.insertBefore(w, f.firstChild); }
