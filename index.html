@@ -120,11 +120,34 @@ table.mt th.tot{background:var(--pri-l);color:var(--ink);z-index:3}
 </style>
 </head>
 <body>
+<style id="darkcss">
+html.dark{--bg:#17130E;--card:#231D16;--bd:#3A3127;--tx:#F2E9DA;--mu:#A99A88;--pri-l:#3A3016;--ok-l:#173524;--wn-l:#3A3016;--er-l:#3D1C18;--wn:#F0C34A;--ok:#3CC47C;color-scheme:dark}
+html.dark,html.dark body{background:#0E0B08}
+html.dark #app{color:var(--tx)}
+html.dark .chip{color:#F0C34A}html.dark .chip.ok{color:#6FDC9F}html.dark .chip.gr,html.dark .xst.gr{background:#2E271F}
+html.dark .btn.gh,html.dark .xbtn.gh,html.dark .bar{background:#2E271F;color:var(--tx)}
+html.dark .btn,html.dark .punch{color:#2A2118}html.dark .btn.gh{color:var(--tx)}
+html.dark .btn.dk,html.dark .punch.dk{background:#000;color:var(--pri)}
+html.dark input,html.dark select,html.dark textarea,html.dark .mn button,html.dark .nav,html.dark .tile,html.dark table.mt,html.dark table.mt td,html.dark .sheet,html.dark .dc,html.dark .xc,html.dark .xb.ins,html.dark .tp input[type=time]{background:var(--card);color:var(--tx);border-color:var(--bd)}
+html.dark table.mt th,html.dark table.mt th:first-child{background:#2A231B}
+html.dark .nav button.on,html.dark .dc{color:var(--tx)}
+html.dark .dc.has{background:#3A3016;border-color:#6B5A22}html.dark .dc .dv,html.dark .tp .tl{color:#F0C34A}
+html.dark .msg.ok,html.dark .xst.ok{color:#6FDC9F}html.dark .msg.er,html.dark .xst.no,html.dark .xbtn.er{color:#FF8A80}html.dark .msg.in,html.dark .xst{color:#F0C34A}
+html.dark .xb.nt{background:#3A3016;border-color:#6B5A22;color:var(--tx)}
+html.dark .toast{background:#F2E9DA;color:#17130E}
+html.dark .li[style*="E3F6EA"]{background:#173524 !important}html.dark .li[style*="E3F6EA"] .b{color:#6FDC9F !important}html.dark .tile[style*="E3F6EA"]{background:#173524 !important}
+html.dark .lhero h1{color:#2A2118}
+html.dark .ttop{filter:brightness(.35) saturate(1.2)}
+</style>
 <script>
 /* 기종별 화면 맞춤: 아이폰은 아이폰 17(402pt), 갤럭시는 최신 S25(384dp) 화면 폭을 기준으로 비율 맞춤 */
 (function(){
   var ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), and=/Android/.test(ua);
   var de=document.documentElement; de.classList.add(ios?'ios':(and?'android':'pc'));
+  window.__mode=function(m){ if(m) try{localStorage.setItem('wc_mode',m);}catch(e){} var v='auto'; try{v=localStorage.getItem('wc_mode')||'auto';}catch(e){}
+    var d=v==='dark'||(v==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches); de.classList.toggle('dark',d);
+    var tm=document.querySelector('meta[name=theme-color]'); if(tm) tm.setAttribute('content',d?'#17130E':'#FFF6E3'); return v; };
+  window.__mode(); if(window.matchMedia) try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){window.__mode();}); }catch(e){}
   function fit(){
     var app=document.getElementById('app'); if(!app) return;
     var w=Math.min(de.clientWidth||window.innerWidth,520), h=window.innerHeight, k=1;

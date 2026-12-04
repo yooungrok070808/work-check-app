@@ -103,7 +103,7 @@
       document.body.appendChild(w);
     }
     var tm = document.querySelector('meta[name=theme-color]');
-    var sync = function () { var lg = !!document.querySelector('.lhero'); document.body.classList.toggle('tlogin', lg); if (tm && name === 'christmas') tm.setAttribute('content', '#FFF6E3'); };
+    var sync = function () { var lg = !!document.querySelector('.lhero'); document.body.classList.toggle('tlogin', lg); if (tm && name === 'christmas') tm.setAttribute('content', document.documentElement.classList.contains('dark') ? '#17130E' : '#FFF6E3'); };
     sync();
     var app = document.getElementById('app');
     if (app && window.MutationObserver) new MutationObserver(sync).observe(app, { childList: true });

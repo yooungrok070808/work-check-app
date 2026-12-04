@@ -78,6 +78,11 @@
     return out;
   }
 
+  function modeHtml() {
+    var v = window.__mode ? window.__mode() : 'auto', o = [['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']];
+    return '<div class="xc" style="margin-top:10px"><div class="b">🌙 화면 모드</div><div class="mu sm">자동은 폰 설정(다크 모드)을 따라가요.</div><div class="xbtns">' +
+      o.map(function (m) { return '<button class="xbtn' + (v === m[0] ? '' : ' gh') + '" data-x="mode" data-id="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div></div>';
+  }
   function alarmN() {
     var l = (X.d && X.d.swaps) || [];
     if (isAdmin()) return l.filter(function (s) { return live(s) && !s.by; }).length;
@@ -236,6 +241,8 @@
       } else if (!ad && tab === 'records') {
         html = noticeHtml() + '<button class="xbtn gh" style="width:100%;margin:0 0 10px;padding:13px" data-x="snew">대타 요청하기</button>'; var f = app.querySelector('.fill'); if (f) { var w = document.createElement('div'); w.className = 'pad xp'; w.innerHTML = html; f.insertBefore(w, f.firstChild); }
         html = null;
+      } else if (!ad && tab === 'me') {
+        var f3 = app.querySelector('.fill'); if (f3) { var w3 = document.createElement('div'); w3.innerHTML = modeHtml(); f3.insertBefore(w3.firstChild, f3.firstChild); }
       } else if (ad && tab === 'set') {
         var f2 = app.querySelector('.fill'); if (f2) {
           var w2 = document.createElement('div'); w2.innerHTML = adminSetHtml(); f2.appendChild(w2);
@@ -246,6 +253,7 @@
           var lb = f2.querySelector('[data-act="setloc"]'), loc = lb && lb.closest('.card');
           if (loc) { loc.style.marginTop = '10px'; loc.style.marginBottom = '10px'; f2.appendChild(loc); }
           var lo = [].slice.call(f2.children).filter(function (c) { return c.textContent.indexOf('로그인:') === 0; })[0], ob = f2.querySelector('[data-act="logout"]');
+          var md = document.createElement('div'); md.innerHTML = modeHtml(); f2.appendChild(md.firstChild);
           if (lo) f2.appendChild(lo); if (ob) f2.appendChild(ob);
         }
       }
@@ -259,6 +267,7 @@
   document.addEventListener('click', function (ev) {
     var nt = ev.target.closest('.xw .xb.nt'); if (nt && !nt.hasAttribute('data-act')) { nt.classList.toggle('op'); return; }
     var el = ev.target.closest('[data-x]'); if (!el) return;
+    if (el.getAttribute('data-x') === 'mode') { window.__mode && window.__mode(el.getAttribute('data-id')); W.render(); return; }
     var a = el.getAttribute('data-x'), id = el.getAttribute('data-id'), v = function (i) { var n = document.getElementById(i); return n ? n.value.trim() : ''; };
     if (a === 'instx') { try { localStorage.setItem('wcx_inst', '1'); } catch (e) {} return W.render(); }
     if (a === 'install') { var p = window.__wcxPrompt; if (p) { p.prompt(); window.__wcxPrompt = null; try { localStorage.setItem('wcx_inst', '1'); } catch (e) {} } return; }
