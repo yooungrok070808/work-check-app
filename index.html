@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>근무체크</title>
+<title>메가근무체크</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FFC800">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="근무체크">
+<meta name="apple-mobile-web-app-title" content="메가근무체크">
 <style>
 :root{--pri:#FFC800;--pri-d:#EBB600;--pri-l:#FFF4C2;--ink:#2A2118;--bg:#FBF8EF;--card:#fff;--bd:#EFE7D2;--tx:#2A2118;--mu:#7C7060;--ok:#1E9E5A;--ok-l:#E3F6EA;--wn:#8A6200;--wn-l:#FFF1C7;--er:#D92D20;--er-l:#FDE8E6;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -232,7 +232,7 @@ function monthNav(){
 function viewLogin(){
   var saved = load('wc_last_name')||'', consent = load('wc_consent');
   return (DEMO?demoBar():'')+'<div class="fill login">'+
-    '<div class="lhero"><div class="logo">'+CUP+'</div><h1>근무체크</h1><p>'+esc(APP.STORE_NAME||'')+'</p></div>'+
+    '<div class="lhero"><div class="logo">'+CUP+'</div><h1>메가근무체크</h1><p>'+esc(APP.STORE_NAME||'')+'</p></div>'+
     '<div class="lbody"><div class="card">'+
     '<label for="ln" style="margin-top:0">이름</label><input id="ln" autocomplete="username" value="'+esc(saved)+'" placeholder="예: 홍길동">'+
     '<label for="lp">PIN (4자리 숫자)</label><input id="lp" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••">'+
