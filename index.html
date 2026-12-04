@@ -120,6 +120,21 @@ table.mt th.tot{background:var(--pri-l);color:var(--ink);z-index:3}
 </style>
 </head>
 <body>
+<script>
+/* 기종별 화면 맞춤: 아이폰/갤럭시 화면 크기(기준 390x844)에 비례해 앱 전체 크기를 자동 조절 */
+(function(){
+  var ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), and=/Android/.test(ua);
+  document.documentElement.classList.add(ios?'ios':(and?'android':'pc'));
+  function fit(){
+    var w=Math.min(window.innerWidth,520), h=window.innerHeight;
+    if(!ios&&!and&&w>=520){ document.documentElement.style.setProperty('--k','1'); return; }
+    var k=Math.min(w/390, h/780); k=Math.max(0.78,Math.min(1.12,k));
+    document.documentElement.style.setProperty('--k',k.toFixed(3));
+  }
+  fit(); window.addEventListener('resize',fit); window.addEventListener('orientationchange',function(){setTimeout(fit,300);});
+})();
+</script>
+<style>#app{zoom:var(--k,1);height:calc(100% / var(--k,1));max-width:calc(520px / var(--k,1))}</style>
 <div id="app"></div>
 <script src="config.js"></script>
 <script>
