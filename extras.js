@@ -11,9 +11,10 @@
     s.textContent =
       '.xb{margin:8px 16px 0;border-radius:16px;padding:11px 13px;font-size:13.5px;line-height:1.45}' +
       '.xb.kg{background:linear-gradient(135deg,#FFF4C2,#FFE08A);border:1px solid #F0C34A}html.dark .xb.kg{background:linear-gradient(135deg,#3A3016,#4A3A12);border-color:#6B5A22}' +
-      '.xw .xb.nt:not(.op):not([data-act])>div:not(.t){display:none}.xw .xb.nt{margin-top:6px;padding:9px 13px;cursor:pointer}.xw .xb.nt .t:after{content:" ›";opacity:.45}.xw .xb.nt.op .t:after{content:""}.xw{padding-bottom:6px}' +
+      '.xw .xb.nt:not(.op):not([data-act])>div:not(.t){display:none}.xw .xb.nt{margin-top:6px;padding:11px 13px;cursor:pointer}.xw .xb.nt .t:after{content:" ›";opacity:.45}.xw .xb.nt.op .t:after{content:""}.xw{padding-bottom:6px}' +
       '.xb.nt{background:var(--pri-l);border:1px solid #F0D468}.xb.ins{background:#fff;border:1px solid var(--bd)}' +
-      '.xb .t{font-weight:800;display:flex;justify-content:space-between;gap:8px;align-items:center}' +
+      '.xb .t{font-weight:800;display:flex;justify-content:space-between;gap:8px;align-items:center;line-height:1.3}' +
+      '.xb .ti{display:flex;align-items:center;gap:7px;min-width:0}.xb .ti .ei{font-style:normal;font-size:16px;line-height:1;flex:0 0 auto}.xb .ti>span{min-width:0;line-height:1.3}' +
       '.xb .x{border:0;background:none;font-size:18px;color:var(--mu);padding:0 2px;cursor:pointer}' +
       '.xsum{background:var(--ink);color:var(--pri);border-radius:16px;padding:14px;margin:0 0 10px}' +
       '.xsum .n{font-size:26px;font-weight:900}.xsum .s{font-size:12px;opacity:.85}' +
@@ -75,7 +76,6 @@
     var n = alarmN(), out = items.slice(), t = ['swap', '대타' + (n ? ' (' + n + ')' : ''), n ? '🔔' : '🔄'];
     out.splice(out.length - 1, 0, t);
     out.splice(out.length - 1, 0, ['pay', '급여', '💰']);
-    if (!isAdmin()) out.splice(out.length - 1, 0, ['sug', '건의', '💬']);
     return out;
   }
 
@@ -97,7 +97,7 @@
   }
   function modeHtml() {
     var v = window.__mode ? window.__mode() : 'auto', o = [['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']];
-    return '<div class="xc" style="margin-top:10px"><div class="b">🌙 화면 모드</div><div class="mu sm">자동은 폰 설정(다크 모드)을 따라가요.</div><div class="xbtns">' +
+    return '<div class="xc" style="margin-top:10px"><div class="b">🌙 화면 모드</div><div class="xbtns">' +
       o.map(function (m) { return '<button class="xbtn' + (v === m[0] ? '' : ' gh') + '" data-x="mode" data-id="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div></div>';
   }
   function alarmN() {
@@ -109,14 +109,14 @@
   function alarmHtml() {
     var n = alarmN(); if (!n) return '';
     var t = isAdmin() ? ('확인 안 한 대타 요청 ' + n + '건') : ('대타를 구하는 요청 ' + n + '건');
-    return '<button class="xb nt" style="width:calc(100% - 32px);text-align:left;border:0;cursor:pointer;display:block" data-act="tab" data-tab="swap"><div class="t"><span>🔔 ' + t + '</span></div><div class="mu sm" style="margin-top:3px">눌러서 확인하기</div></button>';
+    return '<button class="xb nt" style="width:calc(100% - 32px);text-align:left;border:0;cursor:pointer;display:block" data-act="tab" data-tab="swap"><div class="t"><span class="ti"><i class="ei">🔔</i><span>' + t + '</span></span></div><div class="mu sm" style="margin-top:3px">눌러서 확인하기</div></button>';
   }
 
   /* ---------- 조각 ---------- */
   function noticeHtml() {
     var n = X.d && X.d.notices || [];
     return n.map(function (x) {
-      return '<div class="xb nt"><div class="t"><span>📢 ' + esc(x.title) + '</span></div>' +
+      return '<div class="xb nt"><div class="t"><span class="ti"><i class="ei">📢</i><span>' + esc(x.title) + '</span></span></div>' +
         (x.body ? '<div style="margin-top:3px;white-space:pre-wrap">' + esc(x.body) + '</div>' : '') +
         (x.to ? '<div class="mu sm" style="margin-top:3px;font-size:11.5px">' + dl(x.to) + '까지</div>' : '') + '</div>';
     }).join('');
@@ -205,11 +205,12 @@
     if (!ad) h += '<button class="xbtn" style="width:100%;margin-bottom:10px;padding:13px" data-x="snew">+ 대타 요청하기</button>';
     else h += '<div class="mu sm" style="margin-bottom:8px">직원끼리 대타가 정해지면 바로 확정돼요. "확인했어요"는 사장님이 봤다는 표시예요(허락이 아니에요). 근무 기록은 대타 직원이 직접 출퇴근 체크해요.</div>' +
       (wait.length ? '<div class="b" style="margin-bottom:6px">확인 안 한 요청 ' + wait.length + '건</div>' : '');
-    h += list.length ? list.map(swapCard).join('') : '<div class="mu" style="text-align:center;padding:30px 0">대타 요청이 없어요.</div>';
+    h += list.length ? list.map(swapCard).join('') : '<div class="mu" style="text-align:center;padding:30px 0">대타 요청이 없어요</div>';
     return h + '</div>';
   }
-  function viewSug() {
-    return '<div class="head"><h1>건의사항</h1></div><div class="fill pad"><div class="xc"><div class="b" style="font-size:16px">앱이나 근무에 대한 건의</div><div class="mu sm" style="margin:4px 0 8px">건의 사항은 관리자에게 전달됩니다.</div><textarea id="xg-b" maxlength="500" style="min-height:130px" placeholder="내용을 입력해 주세요 (500자까지)"></textarea><div class="xbtns"><button class="xbtn" data-x="sugsend">건의 보내기</button></div></div></div>';
+  /* 건의: 기타 탭의 위치 정보 안내 아래에 들어갑니다 */
+  function sugHtml() {
+    return '<div class="xc" style="margin-top:10px"><div class="b">건의하기</div><div class="mu sm" style="margin:4px 0 8px">앱이나 근무에 대한 건의는 관리자에게 전달됩니다</div><textarea id="xg-b" maxlength="500" style="min-height:90px" placeholder="내용을 입력해 주세요 (500자까지)"></textarea><div class="xbtns"><button class="xbtn" data-x="sugsend">건의 보내기</button></div></div>';
   }
   function viewPay() {
     if (!isAdmin()) {
@@ -250,14 +251,12 @@
     if (!S.user) return;
     var app = document.getElementById('app'); if (!app) return;
     var ad = isAdmin(), tab = S.tab, html, anchor, mode;
-    var inst = (tab === 'home' || (ad && tab === 'dash')) ? installHtml() : '';
+    var onPunch = tab === 'home' && S.homePage !== 1;
+    var inst = (onPunch || (ad && tab === 'dash')) ? installHtml() : '';
     if (X.ok && X.d) {
-      if (tab === 'home' || (ad && tab === 'dash')) {
+      if (onPunch || (ad && tab === 'dash')) {
         html = alarmHtml() + noticeHtml() + inst;
         anchor = app.querySelector('.hbar') || app.querySelector('.head'); mode = 'after';
-      } else if (!ad && tab === 'records') {
-        html = noticeHtml() + '<button class="xbtn gh" style="width:100%;margin:0 0 10px;padding:13px" data-x="snew">대타 요청하기</button>'; var f = app.querySelector('.fill'); if (f) { var w = document.createElement('div'); w.className = 'pad xp'; w.innerHTML = html; f.insertBefore(w, f.firstChild); }
-        html = null;
       } else if (!ad && tab === 'me') {
         var f3 = app.querySelector('.fill'); if (f3) { var w3 = document.createElement('div'); w3.innerHTML = modeHtml(); f3.insertBefore(w3.firstChild, f3.firstChild); }
       } else if (ad && tab === 'set') {
@@ -311,6 +310,6 @@
   });
 
   css();
-  window.WCX = { load: load, after: after, tabs: tabs, viewSwap: viewSwap, viewPay: viewPay, viewSug: viewSug, busy: busy, ok: function () { return X.ok; } };
+  window.WCX = { load: load, after: after, tabs: tabs, viewSwap: viewSwap, viewPay: viewPay, sugHtml: sugHtml, busy: busy, ok: function () { return X.ok; } };
   if (S.user) load();
 })();

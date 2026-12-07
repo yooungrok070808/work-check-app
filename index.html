@@ -59,7 +59,7 @@ label{display:block;font-size:13px;font-weight:700;margin:10px 0 5px}
 /* 직원 홈 */
 .hbar{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:calc(var(--st) + 14px) 18px 0}
 .demo+.hbar{padding-top:14px}
-.mid{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;overflow-y:auto;text-align:center;gap:6px;padding:0 16px}
+.mid{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;overflow-y:auto;text-align:center;gap:10px;padding:0 16px}
 .bigtime{font-size:clamp(36px,7vh,54px);font-size:clamp(36px,7dvh,54px);font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-1px;line-height:1.05}
 .punch{width:clamp(150px,32vh,250px);height:clamp(150px,32vh,250px);width:clamp(130px,30dvh,250px);height:clamp(130px,30dvh,250px);border-radius:50%;border:0;background:var(--pri);color:var(--ink);font-size:26px;font-weight:900;box-shadow:0 10px 28px rgba(255,200,0,.45);margin:12px 0 6px;cursor:pointer}
 .punch:active{transform:scale(.97)}.punch.dk{background:var(--ink);color:var(--pri);box-shadow:0 10px 28px rgba(42,33,24,.3)}.punch[disabled]{opacity:.6}
@@ -117,6 +117,11 @@ table.mt th.tot{background:var(--pri-l);color:var(--ink);z-index:3}
 .dc.sel{outline:2.5px solid var(--ink);outline-offset:-1px}
 .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--er)}.dot.o{background:#E8A100}
 .calleg{padding:0 18px 8px}
+/* 홈 ↔ 달력 페이지 표시 점 */
+.pgd{flex:0 0 auto;display:flex;justify-content:center;padding:0 0 2px}
+.pgd button{width:24px;height:18px;border:0;background:none;padding:0;position:relative;cursor:pointer}
+.pgd button:after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#D8CDB0}
+.pgd button.on:after{background:var(--ink)}
 </style>
 </head>
 <body>
@@ -138,6 +143,7 @@ html.dark .toast{background:#F2E9DA;color:#17130E}
 html.dark .li[style*="E3F6EA"]{background:#173524 !important}html.dark .li[style*="E3F6EA"] .b{color:#6FDC9F !important}html.dark .tile[style*="E3F6EA"]{background:#173524 !important}
 html.dark .lhero h1{color:#2A2118}
 html.dark .ttop{filter:brightness(.35) saturate(1.2)}
+html.dark .pgd button:after{background:#4A3F32}html.dark .pgd button.on:after{background:var(--tx)}
 </style>
 <script>
 /* 기종별 화면 맞춤: 아이폰은 아이폰 17(402pt), 갤럭시는 최신 S25(384dp) 화면 폭을 기준으로 비율 맞춤 */
@@ -288,7 +294,7 @@ function viewLogin(){
     '<label class="consent" style="margin-top:6px"><input type="checkbox" id="lr" '+(load('wc_remember')===false?'':'checked')+'><span>이 폰에서 <b>자동 로그인</b> (이름·PIN을 기억합니다)</span></label>'+
     '<label class="consent"><input type="checkbox" id="lc" '+(consent?'checked':'')+'><span>출근·퇴근을 누르는 <b>순간에만</b> 위치를 확인합니다. 좌표는 저장하지 않고 거리와 시각만 기록됩니다. 동의합니다.</span></label>'+
     '<button class="btn full" data-act="login">로그인</button><div id="lmsg" style="margin-top:10px">'+(S.initErr?'<div class="msg er">'+esc(S.initErr)+'</div>':'')+'</div></div>'+
-    '<p class="mu sm lfoot">PIN은 관리자에게 받으세요.</p></div></div>';
+    '<p class="mu sm lfoot">PIN은 관리자에게 받으세요</p></div></div>';
 }
 
 /* 직원 */
@@ -309,7 +315,7 @@ function viewHome(){
   var w=workState(), st=monthStats(S.user.name), cfg=S.cfg||{};
   var chip = w.working ? '<span class="chip">근무 중</span>' : (w.doneToday?'<span class="chip ok">오늘 퇴근 완료</span>':'<span class="chip gr">출근 전</span>');
   var sh0 = w.working ? shiftOf(S.last.memo) : null;
-  var sub = w.working ? '출근 '+hhmm(w.t)+(sh0?' · 근무 '+sh0.s+'~'+sh0.e+(S.user&&S.user.role!=='admin'?' · '+sh0.e+'에 자동 퇴근':''):'') : (w.doneToday?'수고하셨습니다.':(cfg.hasLocation===false?'매장 위치가 아직 설정되지 않았습니다.':'매장 '+(cfg.radius||100)+'m 안에서 누를 수 있어요.'));
+  var sub = w.working ? '출근 '+hhmm(w.t)+(sh0?' · 근무 '+sh0.s+'~'+sh0.e+(S.user&&S.user.role!=='admin'?' · '+sh0.e+'에 자동 퇴근':''):'') : (w.doneToday?'수고하셨습니다':(cfg.hasLocation===false?'매장 위치가 아직 설정되지 않았습니다':'매장 '+(cfg.radius||100)+'m 안에서 누를 수 있어요'));
   var label = S.busy ? '위치 확인 중…' : (w.working?'퇴근':(w.doneToday?'다시 출근':'출근'));
   return (DEMO?demoBar():'')+
    '<div class="hbar"><div class="b">'+esc(S.user.name)+'님</div><div class="mu sm">'+dlabel(today())+'</div></div>'+
@@ -322,10 +328,10 @@ function viewHome(){
 function viewRecords(){
   var name=S.user.name, all=monthSessions().filter(function(s){return s.name===name;}), st=monthStats(name), body;
   if(S.logView==='list'){
-    body='<div class="pad">'+(all.length?all.map(sessRow).join(''):'<div class="mu" style="padding:20px 0;text-align:center">이 달 기록이 없습니다.</div>')+'</div>';
+    body='<div class="pad">'+(all.length?all.map(sessRow).join(''):'<div class="mu" style="padding:20px 0;text-align:center">이 달 기록이 없습니다</div>')+'</div>';
   } else {
     var sel=selDay(), ds=sel?all.filter(function(s){return s.d===sel;}):[];
-    body=calHtml()+'<div class="pad">'+(sel?(ds.length?ds.map(sessRow).join(''):'<div class="mu sm" style="padding:10px 0;text-align:center">'+dlabel(sel)+' · 기록이 없습니다.</div>'):'<div class="mu sm" style="padding:10px 0;text-align:center">날짜를 눌러 그날 기록을 확인하세요.</div>')+'</div>';
+    body=calHtml()+'<div class="pad">'+(sel?(ds.length?ds.map(sessRow).join(''):'<div class="mu sm" style="padding:10px 0;text-align:center">'+dlabel(sel)+' · 기록이 없습니다</div>'):'<div class="mu sm" style="padding:10px 0;text-align:center">날짜를 눌러 그날 기록을 확인하세요</div>')+'</div>';
   }
   return (DEMO?demoBar():'')+'<div class="head"><h1>내 기록</h1>'+monthNav()+'</div>'+
     '<div class="pad"><div class="card" style="display:flex;justify-content:space-between;align-items:center"><span class="mu sm">총 근무</span><span class="b" style="font-size:18px">'+fh(st.hours)+' <span class="mu sm" style="font-weight:600">· '+st.days+'일</span></span></div></div>'+
@@ -334,10 +340,10 @@ function viewRecords(){
 }
 function viewMe(){
   var c=S.cfg||{};
-  return (DEMO?demoBar():'')+'<div class="head"><h1>내 정보</h1></div><div class="fill pad">'+
-   '<div class="card"><div class="b" style="font-size:18px">'+esc(S.user.name)+'</div><div class="mu sm">직원</div></div>'+
-   '<div class="card" style="margin-top:10px"><div class="b">'+esc(c.storeName||'')+'</div><div class="mu sm">'+esc(c.address||'')+'</div><div class="mu sm" style="margin-top:6px">출퇴근은 매장 '+(c.radius||100)+'m 안에서만 기록됩니다.</div></div>'+
+  return (DEMO?demoBar():'')+'<div class="head"><h1>기타</h1></div><div class="fill pad">'+
+   '<div class="card"><div class="b">'+esc(c.storeName||'')+'</div><div class="mu sm">'+esc(c.address||'')+'</div><div class="mu sm" style="margin-top:6px">출퇴근은 매장 '+(c.radius||100)+'m 안에서만 기록됩니다</div></div>'+
    '<div class="card" style="margin-top:10px"><div class="b">위치 정보 안내</div><p class="mu sm" style="margin:4px 0 0">출근·퇴근 버튼을 누르는 순간에만 위치를 확인합니다. 좌표는 저장하지 않고 매장과의 거리(m)와 시각만 기록합니다.</p></div>'+
+   (window.WCX&&WCX.ok()?WCX.sugHtml():'')+
    '<button class="btn gh full" style="margin-top:14px" data-act="logout">로그아웃</button></div>';
 }
 function hm2(min){ min=((min%1440)+1440)%1440; var h=Math.floor(min/60), m=min%60; return (h<10?'0':'')+h+':'+(m<10?'0':'')+m; }
@@ -350,14 +356,19 @@ function shiftSheetHtml(){
   return '<div class="bg" data-act="shiftclose"></div><div class="sheet"><div class="grab"></div><h2>오늘 근무 시간</h2><div class="mu sm" style="margin-bottom:12px">언제부터 언제까지 일하는지 정해 주세요. 이 시간이 근무시간으로 기록됩니다.</div>'+
     '<div class="g2">'+tile('sf-s','시작',st)+tile('sf-e','종료',en)+'</div>'+
     '<div id="sf-sum" class="sumpill">'+shiftSum(st,en)+'</div>'+
-    '<div class="autonote">종료 시각이 되면 위치와 상관없이 자동으로 퇴근 처리됩니다.</div>'+
+    '<div class="autonote">종료 시각이 되면 위치와 상관없이 자동으로 퇴근 처리됩니다</div>'+
     '<div class="g2" style="margin-top:14px"><button class="btn gh" data-act="shiftclose">취소</button><button class="btn" data-act="shiftgo">출근하기</button></div></div>';
 }
-var STABS=[['home','홈','🏠'],['records','기록','🗓'],['me','내 정보','👤']];
+/* 직원 하단 메뉴: 홈(출퇴근 ↔ 옆으로 밀면 달력) · 대타 · 급여 · 기타(내 정보+건의) */
+var STABS=[['home','홈','🏠'],['me','기타','☰']];
+function pgDots(){
+  return '<div class="pgd"><button data-act="hpage" data-p="0" class="'+(S.homePage===1?'':'on')+'" aria-label="홈"></button><button data-act="hpage" data-p="1" class="'+(S.homePage===1?'on':'')+'" aria-label="달력"></button></div>';
+}
 function viewStaffApp(){
-  if(['home','records','me','swap','pay','sug'].indexOf(S.tab)<0) S.tab='home';
-  if((S.tab==='swap'||S.tab==='pay'||S.tab==='sug')&&!(window.WCX&&WCX.ok())) S.tab='home';
-  return (S.tab==='sug'?WCX.viewSug(): S.tab==='pay'?WCX.viewPay(): S.tab==='swap'?WCX.viewSwap(): S.tab==='records'?viewRecords(): S.tab==='me'?viewMe(): viewHome())+navBar(window.WCX?WCX.tabs(STABS):STABS)+(S.shiftSheet?shiftSheetHtml():'');
+  if(['home','me','swap','pay'].indexOf(S.tab)<0) S.tab='home';
+  if((S.tab==='swap'||S.tab==='pay')&&!(window.WCX&&WCX.ok())) S.tab='home';
+  var onHome=S.tab==='home', body = S.tab==='pay'?WCX.viewPay(): S.tab==='swap'?WCX.viewSwap(): S.tab==='me'?viewMe(): (S.homePage===1?viewRecords():viewHome());
+  return body+(onHome?pgDots():'')+navBar(window.WCX?WCX.tabs(STABS):STABS)+(S.shiftSheet?shiftSheetHtml():'');
 }
 
 /* 관리자 */
@@ -420,7 +431,7 @@ function calHtml(){
     var dots=c?((c.bad?'<i class="dot"></i>':'')+(c.den?'<i class="dot o"></i>':'')):'';
     h+='<button class="'+cls+'" data-act="calday" data-d="'+ds+'"><span class="dn">'+d+'</span><span class="dv">'+v+'</span><span class="dots">'+dots+'</span></button>';
   }
-  return h+'</div><div class="mu sm calleg">'+(isA?'<i class="dot"></i> 퇴근 누락 &nbsp;<i class="dot o"></i> 위치 거부 &nbsp;· ':'')+(cd.one?'숫자는 그날 근무시간':'숫자는 그날 근무한 인원')+'</div>';
+  return h+'</div>'+(isA?'<div class="mu sm calleg"><i class="dot"></i> 퇴근 누락 &nbsp;<i class="dot o"></i> 위치 거부</div>':'');
 }
 function logViewBtns(){
   var l=S.logView==='list';
@@ -481,10 +492,10 @@ function aSet(){
 }
 
 /* ---------- 렌더 / 이벤트 ---------- */
-S.sc={}; S.sheet=false; S._sk=null;
+S.sc={}; S.sheet=false; S._sk=null; S.homePage=0;
 function render(){
   var f=document.querySelector('.fill'); if(f && S._sk) S.sc[S._sk]={t:f.scrollTop,l:f.scrollLeft};
-  var key = !S.user?'login':S.user.role+':'+S.tab;
+  var key = !S.user?'login':S.user.role+':'+S.tab+(S.homePage===1?':cal':'');
   var h = !S.user ? viewLogin() : (S.user.role==='admin' ? viewAdminApp() : viewStaffApp());
   $('app').innerHTML = h;
   S._sk = key;
@@ -499,8 +510,9 @@ document.addEventListener('click', async function(ev){
   var act = el.getAttribute('data-act');
   try{
     if(act==='login') return doLogin();
-    if(act==='logout'){ localStorage.removeItem('wc_auth'); S.auth=null; S.user=null; S.tab='home'; S.msg=null; S.sheet=false; S.shiftSheet=false; resetScroll(); return render(); }
-    if(act==='tab'){ S.tab=el.getAttribute('data-tab'); S.msg=null; S.staffMsg=null; S.sheet=false; S.shiftSheet=false; resetScroll(); return render(); }
+    if(act==='logout'){ localStorage.removeItem('wc_auth'); S.auth=null; S.user=null; S.tab='home'; S.homePage=0; S.msg=null; S.sheet=false; S.shiftSheet=false; resetScroll(); return render(); }
+    if(act==='hpage'){ S.homePage=Number(el.getAttribute('data-p'))===1?1:0; S.msg=null; resetScroll(); return render(); }
+    if(act==='tab'){ S.tab=el.getAttribute('data-tab'); S.homePage=0; S.msg=null; S.staffMsg=null; S.sheet=false; S.shiftSheet=false; resetScroll(); return render(); }
     if(act==='month'){ var nm=shiftMonth(S.month, Number(el.getAttribute('data-d'))); if(nm>curMonth()) return; S.month=nm; S.calDay=null; resetScroll(); await loadState(); return render(); }
     if(act==='punch'){ var wnt=el.getAttribute('data-want'); if(wnt==='출근'){ S.shiftSheet=true; S.msg=null; return render(); } return doPunch(wnt); }
     if(act==='shiftclose'){ S.shiftSheet=false; return render(); }
@@ -516,6 +528,18 @@ document.addEventListener('click', async function(ev){
     if(act==='addstaff') return doAddStaff();
   }catch(e){ toast(e.message||'오류가 발생했습니다.'); }
 });
+/* 직원 홈: 옆으로 밀면 달력 (오른쪽으로 밀면 달력, 왼쪽으로 밀면 홈) */
+(function(){
+  var x0=0,y0=0,t0=0,ok=false;
+  document.addEventListener('touchstart',function(e){ var t=e.touches[0]; x0=t.clientX; y0=t.clientY; t0=Date.now(); ok=!(e.target.closest&&e.target.closest('input,select,textarea,.sheet,.bg')); },{passive:true});
+  document.addEventListener('touchend',function(e){
+    if(!ok||!S.user||S.user.role==='admin'||S.tab!=='home'||S.busy||S.shiftSheet||S.sheet||(window.WCX&&WCX.busy())) return;
+    var t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0;
+    if(Math.abs(dx)<60||Math.abs(dy)>Math.abs(dx)*0.6||Date.now()-t0>700) return;
+    if(dx>0&&S.homePage!==1){ S.homePage=1; S.msg=null; resetScroll(); render(); }
+    else if(dx<0&&S.homePage===1){ S.homePage=0; resetScroll(); render(); }
+  },{passive:true});
+})();
 document.addEventListener('keydown', function(ev){ if(ev.key==='Enter' && ev.target && (ev.target.id==='lp'||ev.target.id==='ln')){ ev.preventDefault(); doLogin(); } });
 document.addEventListener('input', function(ev){ var id=ev.target&&ev.target.id; if(id==='sf-s'||id==='sf-e'){ var o=$('sf-sum'); if(o) o.textContent=shiftSum($('sf-s').value,$('sf-e').value); } });
 document.addEventListener('change', async function(ev){
