@@ -251,7 +251,7 @@
     if (!S.user) return;
     var app = document.getElementById('app'); if (!app) return;
     var ad = isAdmin(), tab = S.tab, html, anchor, mode;
-    var onPunch = tab === 'home' && S.homePage !== 1;
+    var onPunch = tab === 'home';
     var inst = (onPunch || (ad && tab === 'dash')) ? installHtml() : '';
     if (X.ok && X.d) {
       if (onPunch || (ad && tab === 'dash')) {
